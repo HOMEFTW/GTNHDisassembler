@@ -25,19 +25,30 @@ object ReversedRecipeRegistry {
 
   private val recipes = arrayListOf<CapturedRecipe>()
   val size: Int
-    get() = recipes.size
+    get() = synchronized(recipes) { recipes.size }
 
   @JvmStatic
   fun registerShaped(output: ItemStack, inputs: Array<Any?>, removable: Boolean) {
-    if (removable) recipes += Shaped(inputs.copyOf(), output.copy())
+    if (removable) {
+      synchronized(recipes) { recipes += Shaped(snapshotInputs(inputs), output.copy()) }
+    }
   }
 
   @JvmStatic
   fun registerShapeless(output: ItemStack, inputs: Array<Any?>, removable: Boolean) {
-    if (removable) recipes += Shapeless(inputs.copyOf(), output.copy())
+    if (removable) {
+      synchronized(recipes) { recipes += Shapeless(snapshotInputs(inputs), output.copy()) }
+    }
   }
 
-  fun drain(): List<CapturedRecipe> = recipes.toList().also { recipes.clear() }
+  fun drain(): List<CapturedRecipe> =
+      synchronized(recipes) { recipes.toList().also { recipes.clear() } }
 
-  internal fun clearForTests() = recipes.clear()
+  internal fun clearForTests() = synchronized(recipes) { recipes.clear() }
+
+  private fun snapshotInputs(inputs: Array<Any?>): Array<Any?> =
+      Array(inputs.size) { index ->
+        val input = inputs[index]
+        if (input is ItemStack) input.copy() else input
+      }
 }
