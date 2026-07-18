@@ -3,6 +3,7 @@ package com.homeftw.gtnhdisassembler
 import com.homeftw.gtnhdisassembler.config.DisassemblerConfig
 import com.homeftw.gtnhdisassembler.machine.DisassemblerMachineRegistry
 import com.homeftw.gtnhdisassembler.recipe.DisassemblerRecipeService
+import com.homeftw.gtnhdisassembler.recipe.ReversedRecipeRegistry
 import cpw.mods.fml.common.Loader
 import cpw.mods.fml.common.Mod
 import cpw.mods.fml.common.event.FMLInitializationEvent
@@ -40,7 +41,10 @@ object GTNHDisassembler {
 
   @Mod.EventHandler
   fun loadComplete(event: FMLLoadCompleteEvent) {
-    if (!DisassemblerConfig.enabled) return
+    if (!DisassemblerConfig.enabled) {
+      ReversedRecipeRegistry.drain()
+      return
+    }
     val stats = DisassemblerRecipeService.loadAll()
     LOGGER.info(
         "loaded disassembler recipes: assembler={}, crafting={}, filtered={}, failed={}",
