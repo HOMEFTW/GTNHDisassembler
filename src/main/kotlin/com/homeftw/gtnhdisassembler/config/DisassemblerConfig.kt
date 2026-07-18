@@ -1,5 +1,6 @@
 package com.homeftw.gtnhdisassembler.config
 
+import gregtech.api.GregTechAPI
 import java.io.File
 import net.minecraftforge.common.config.Configuration
 
@@ -23,7 +24,7 @@ object DisassemblerConfig {
             "machine",
             DEFAULT_MTE_ID_BASE,
             1,
-            Short.MAX_VALUE.toInt() - MACHINE_COUNT + 1,
+            GregTechAPI.MAXIMUM_METATILE_IDS.toInt() - MACHINE_COUNT,
             "First of twelve consecutive GregTech MTE IDs.",
         )
     mteIds(mteIdBase)
@@ -32,8 +33,8 @@ object DisassemblerConfig {
 
   fun mteIds(base: Int): IntRange {
     require(base >= 1) { "mteIdBase must be at least 1" }
-    require(base <= Short.MAX_VALUE.toInt() - MACHINE_COUNT + 1) {
-      "mteIdBase must leave room for twelve machines"
+    require(base <= GregTechAPI.MAXIMUM_METATILE_IDS.toInt() - MACHINE_COUNT) {
+      "mteIdBase must leave room for twelve machines in the GregTech MTE registry"
     }
     return base until base + MACHINE_COUNT
   }

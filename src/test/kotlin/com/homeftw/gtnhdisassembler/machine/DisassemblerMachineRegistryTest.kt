@@ -11,6 +11,11 @@ class DisassemblerMachineRegistryTest {
   }
 
   @Test
+  fun `preflight accepts the highest safe base`() {
+    assertEquals((32754..32765).toList(), DisassemblerMachineRegistry.preflight(32754) { false })
+  }
+
+  @Test
   fun `preflight fails before partial registration`() {
     val error =
         assertThrows(IllegalStateException::class.java) {
