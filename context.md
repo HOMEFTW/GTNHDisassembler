@@ -50,5 +50,6 @@
 - 已确认 2.9 Mixin 捕获 `aRemovable`：shaped/BW 使用 boolean ordinal 3，shapeless 使用 boolean ordinal 2。
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
+- Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
 - 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。
 - 详细实施计划位于 `docs/superpowers/plans/2026-07-18-gtnh-disassembler.md`。

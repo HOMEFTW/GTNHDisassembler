@@ -13,6 +13,7 @@
 
 - **Gradle JVM 无法解析 `raw.githubusercontent.com`**：GTNH convention 的 `CodeStyleModule` 通过 Blowdryer 下载 `ExampleMod1.7.10` 标签 `0.2.2` 的 `spotless.gradle` 时稳定抛出 `UnknownHostException` → 使用 convention 官方支持的 `LOCAL` 模式，并随项目提供自包含的同版本 Spotless 配置。
 - **空工程无法解析 `modGroup` 和 `mixinsPackage`**：convention 要求对应源码目录存在 → 在 Kotlin 根包和 Java Mixin 包中加入 `.gitkeep`，后续源码加入后可删除。
+- **Wrapper 镜像缺少内容校验**：代码质量审查指出 `validateDistributionUrl` 不校验下载内容 → 加入 Gradle 官方发布的 `8.14.3` SHA-256，固定腾讯镜像下载结果。
 
 ### 已做决定
 
