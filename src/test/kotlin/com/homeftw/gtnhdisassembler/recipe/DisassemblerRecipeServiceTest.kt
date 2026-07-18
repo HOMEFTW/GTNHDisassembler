@@ -3,6 +3,7 @@ package com.homeftw.gtnhdisassembler.recipe
 import gregtech.api.enums.Materials
 import gregtech.api.enums.OrePrefixes
 import gregtech.api.objects.ItemData
+import java.util.IdentityHashMap
 import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraftforge.oredict.OreDictionary
@@ -29,16 +30,40 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `torch recipe uses hard override`() {
+  fun `torch recipe uses service hard override`() {
     val torch = Item()
     val stick = Item()
-    val runtime = TestRuntime().apply { hardOverrides += ItemStack(torch, 6) to ItemStack(stick) }
+    val runtime =
+        TestRuntime().apply {
+          standardStacks[DisassemblerRecipeService.StandardStackKey.TORCH] = ItemStack(torch)
+          standardStacks[DisassemblerRecipeService.StandardStackKey.STICK] = ItemStack(stick)
+        }
 
     val outputs =
         requireNotNull(DisassemblerRecipeService.hardOverrideFor(ItemStack(torch, 6), runtime))
 
     assertEquals(1, outputs.size)
     assertSame(stick, outputs.single().item)
+  }
+
+  @Test
+  fun `always replacement policy stays in service`() {
+    val trappedChest = Item()
+    val chest = Item()
+    val runtime =
+        TestRuntime().apply {
+          standardStacks[DisassemblerRecipeService.StandardStackKey.TRAPPED_CHEST] =
+              ItemStack(trappedChest, 1, OreDictionary.WILDCARD_VALUE)
+          standardStacks[DisassemblerRecipeService.StandardStackKey.CHEST] =
+              ItemStack(chest, 1, OreDictionary.WILDCARD_VALUE)
+        }
+
+    val output =
+        DisassemblerRecipeService.handleRecipeTransformation(
+                arrayOf(ItemStack(trappedChest)), null, runtime)
+            .single()
+
+    assertSame(chest, output.item)
   }
 
   @Test
@@ -56,20 +81,37 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `plankWood is unified to vanilla planks`() {
-    val registeredPlank = ItemStack(Item(), 3)
-    val canonicalPlank = ItemStack(Item())
+  fun `plankWood is unified to standard planks by service policy`() {
+    val registeredPlank = Item()
+    val standardPlank = Item()
+    val runtime =
+        TestRuntime().apply {
+          oreNames[registeredPlank] = listOf("plankWood")
+          standardStacks[DisassemblerRecipeService.StandardStackKey.PLANKS] =
+              ItemStack(standardPlank)
+        }
 
     val output =
-        requireNotNull(
-            DisassemblerRecipeService.oreDictionaryReplacement(
-                registeredPlank,
-                listOf("plankWood"),
-                listOf("plankWood" to canonicalPlank),
-            ))
+        DisassemblerRecipeService.handleRecipeTransformation(
+                arrayOf(ItemStack(registeredPlank, 3)), null, runtime)
+            .single()
 
-    assertSame(canonicalPlank.item, output.item)
+    assertSame(standardPlank, output.item)
     assertEquals(3, output.stackSize)
+  }
+
+  @Test
+  fun `assembler reversal is explicit and preserves timings`() {
+    val component = Item()
+    val machine = Item()
+    val source = recipe(arrayOf(ItemStack(component, 3)), arrayOf(ItemStack(machine)), 80, 24)
+
+    val reversed = DisassemblerRecipeService.getReversedRecipe(source)
+
+    assertSame(machine, reversed.inputs.single().item)
+    assertSame(component, reversed.outputs.single().item)
+    assertEquals(80, reversed.duration)
+    assertEquals(24, reversed.eut)
   }
 
   @Test
@@ -105,31 +147,44 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `tool circuit ore and unpacker recipes are blocked`() {
+  fun `tool circuit ore unpacker and blacklist recipes are blocked in production order`() {
     val candidate = ItemStack(Item())
-
+    assertFalse(DisassemblerRecipeService.shouldDisassembleItemStack(null, TestRuntime()))
     assertFalse(
-        DisassemblerRecipeService.shouldDisassembleItemStackForTests(
-            candidate, isTool = true, prefix = null, hasUnpackerRecipe = false))
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate, TestRuntime().apply { invalidItems += candidate.item }))
     assertFalse(
-        DisassemblerRecipeService.shouldDisassembleItemStackForTests(
-            candidate, isTool = false, prefix = OrePrefixes.circuit, hasUnpackerRecipe = false))
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate, TestRuntime().apply { tools += candidate.item }))
     assertFalse(
-        DisassemblerRecipeService.shouldDisassembleItemStackForTests(
-            candidate, isTool = false, prefix = OrePrefixes.crushed, hasUnpackerRecipe = false))
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate,
+            TestRuntime().apply { associationPrefixes[candidate.item] = OrePrefixes.circuit }))
     assertFalse(
-        DisassemblerRecipeService.shouldDisassembleItemStackForTests(
-            candidate, isTool = false, prefix = null, hasUnpackerRecipe = true))
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate,
+            TestRuntime().apply { associationPrefixes[candidate.item] = OrePrefixes.crushed }))
+    assertFalse(
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate, TestRuntime().apply { unpackerOutputs += candidate.item }))
+    assertFalse(
+        DisassemblerRecipeService.shouldDisassembleItemStack(
+            candidate,
+            TestRuntime().apply {
+              standardStacks[DisassemblerRecipeService.StandardStackKey.SCHEMATIC] = candidate
+            }))
+    assertTrue(DisassemblerRecipeService.shouldDisassembleItemStack(candidate, TestRuntime()))
   }
 
   @Test
-  fun `cheapest circuit wins`() {
+  fun `cheapest circuit wins through service tier mapping`() {
     val expensiveCircuit = Item()
     val cheapestCircuit = Item()
     val runtime =
         TestRuntime().apply {
           itemData[expensiveCircuit] = ItemData(OrePrefixes.circuit, Materials.LV)
-          cheapestCircuits[Materials.LV] = ItemStack(cheapestCircuit)
+          standardStacks[DisassemblerRecipeService.StandardStackKey.CIRCUIT_MICROPROCESSOR] =
+              ItemStack(cheapestCircuit)
         }
 
     val output =
@@ -153,17 +208,28 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `invalid and empty outputs are discarded`() {
+  fun `invalid and empty outputs are removed before recipe sink`() {
     val invalid = ItemStack(null as Item?)
     val empty = ItemStack(Item(), 0)
     val valid = ItemStack(Item(), 2)
+    val mixed = recipe(arrayOf(invalid, empty, valid), arrayOf(ItemStack(Item())), 20, 8)
+    val invalidOnly = recipe(arrayOf(invalid, empty), arrayOf(ItemStack(Item())), 20, 8)
+    val generated = arrayListOf<DisassemblerRecipeService.GeneratedRecipe>()
 
-    val outputs =
-        DisassemblerRecipeService.discardInvalidOutputs(
-            listOf(null, invalid, empty, valid), TestRuntime())
+    val stats =
+        DisassemblerRecipeService.loadAssemblerRecipesToDisassembler(
+            listOf(mixed, invalidOnly),
+            {
+              generated += it
+              true
+            },
+            TestRuntime(),
+        )
 
-    assertEquals(1, outputs.size)
-    assertSame(valid.item, outputs.single().item)
+    assertEquals(1, stats.generated)
+    assertEquals(1, stats.filtered)
+    assertEquals(1, generated.size)
+    assertEquals(listOf(valid.item), generated.single().outputs.map { it.item })
   }
 
   @Test
@@ -199,20 +265,19 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `captured shaped and shapeless recipes reverse safely`() {
-    val iron = Item()
-    val redstone = Item()
-    val reeds = Item()
-    val compass = Item()
-    val paper = Item()
-    val apple = Item()
-    val shaped =
-        ReversedRecipeRegistry.Shaped(
-            arrayOf(" I ", "IRI", " I ", 'I', ItemStack(iron), 'R', redstone),
-            ItemStack(compass),
-        )
-    val shapeless = ReversedRecipeRegistry.Shapeless(arrayOf(ItemStack(reeds)), ItemStack(paper))
-    val empty = ReversedRecipeRegistry.Shaped(emptyArray(), ItemStack(apple))
+  fun `captured shaped and shapeless recipes follow service statistics path`() {
+    val shaped = ReversedRecipeRegistry.Shaped(arrayOf("I", 'I', Item()), ItemStack(Item()))
+    val shapeless = ReversedRecipeRegistry.Shapeless(arrayOf(Item()), ItemStack(Item()))
+    val empty = ReversedRecipeRegistry.Shaped(emptyArray(), ItemStack(Item()))
+    val runtime =
+        TestRuntime().apply {
+          reverseResults[shaped] =
+              DisassemblerRecipeService.ReversedCraftingRecipe(
+                  arrayOf(shaped.output.copy()), arrayOf(ItemStack(Item())))
+          reverseResults[shapeless] =
+              DisassemblerRecipeService.ReversedCraftingRecipe(
+                  arrayOf(shapeless.output.copy()), arrayOf(ItemStack(Item())))
+        }
     val generated = arrayListOf<DisassemblerRecipeService.GeneratedRecipe>()
 
     val stats =
@@ -223,7 +288,7 @@ class DisassemblerRecipeServiceTest {
               generated += it
               true
             },
-            runtime = TestRuntime(),
+            runtime = runtime,
         )
 
     assertEquals(0, stats.assemblerGenerated)
@@ -231,12 +296,11 @@ class DisassemblerRecipeServiceTest {
     assertEquals(1, stats.filtered)
     assertEquals(0, stats.failed)
     assertEquals(2, generated.size)
-    assertTrue(generated.all { it.input.stackSize == 1 })
     assertTrue(generated.all { it.duration == 300 && it.eut == 30 })
   }
 
   @Test
-  fun `load statistics count add failures separately`() {
+  fun `load statistics count sink failures separately`() {
     val source = recipe(arrayOf(ItemStack(Item())), arrayOf(ItemStack(Item())), 20, 8)
 
     val stats =
@@ -261,17 +325,21 @@ class DisassemblerRecipeServiceTest {
   ) = DisassemblerRecipeService.AssemblerRecipe(inputs, outputs, duration, eut)
 
   private class TestRuntime : DisassemblerRecipeService.RecipeRuntime {
+    val invalidItems = mutableSetOf<Item>()
     val itemData = mutableMapOf<Item, ItemData>()
     val unified = mutableMapOf<Pair<OrePrefixes, Materials>, ItemStack>()
-    val cheapestCircuits = mutableMapOf<Materials, ItemStack>()
-    val hardOverrides = mutableListOf<Pair<ItemStack, ItemStack>>()
-    val alwaysReplacements = mutableListOf<Pair<ItemStack, ItemStack>>()
+    val standardStacks = mutableMapOf<DisassemblerRecipeService.StandardStackKey, ItemStack>()
     val associationPrefixes = mutableMapOf<Item, OrePrefixes>()
+    val oreNames = mutableMapOf<Item, List<String>>()
     val tools = mutableSetOf<Item>()
     val unpackerOutputs = mutableSetOf<Item>()
-    val blacklisted = mutableSetOf<Item>()
+    val reverseResults =
+        IdentityHashMap<
+            ReversedRecipeRegistry.CapturedRecipe,
+            DisassemblerRecipeService.ReversedCraftingRecipe>()
 
-    override fun isStackValid(stack: ItemStack?): Boolean = stack != null && stack.item != null
+    override fun isStackValid(stack: ItemStack?): Boolean =
+        stack != null && stack.item != null && stack.item !in invalidItems
 
     override fun stacksEqual(
         first: ItemStack?,
@@ -293,43 +361,23 @@ class DisassemblerRecipeServiceTest {
     override fun unified(prefix: OrePrefixes, material: Materials, amount: Long): ItemStack? =
         unified[prefix to material]?.copy()?.also { it.stackSize = amount.toInt() }
 
-    override fun cheapestCircuit(material: Materials): ItemStack? =
-        cheapestCircuits[material]?.copy()
-
-    override fun alwaysReplacement(stack: ItemStack): ItemStack? =
-        alwaysReplacements.firstOrNull { stacksEqual(stack, it.first, true) }?.second?.copy()
-
-    override fun unify(stack: ItemStack?): ItemStack? = stack
-
-    override fun hardOverride(input: ItemStack): List<ItemStack>? =
-        hardOverrides
-            .firstOrNull { stacksEqual(input, it.first, true) }
-            ?.let { listOf(it.second.copy()) }
+    override fun standardStack(key: DisassemblerRecipeService.StandardStackKey): ItemStack? =
+        standardStacks[key]?.copy()
 
     override fun isTool(stack: ItemStack): Boolean = stack.item in tools
 
     override fun associationPrefix(stack: ItemStack): OrePrefixes? =
         associationPrefixes[stack.item] ?: itemData[stack.item]?.mPrefix
 
+    override fun oreNames(stack: ItemStack): Iterable<String> = oreNames[stack.item].orEmpty()
+
     override fun hasUnpackerRecipe(stack: ItemStack): Boolean = stack.item in unpackerOutputs
 
-    override fun isBlacklisted(stack: ItemStack): Boolean = stack.item in blacklisted
+    override fun unificationLookup(stack: ItemStack?): ItemStack? = stack
 
     override fun reverse(
         recipe: ReversedRecipeRegistry.CapturedRecipe
-    ): DisassemblerRecipeService.ReversedCraftingRecipe? {
-      val outputs =
-          recipe.inputs.mapNotNull {
-            when (it) {
-              is ItemStack -> it.copy()
-              is Item -> ItemStack(it)
-              else -> null
-            }
-          }
-      if (outputs.isEmpty()) return null
-      return DisassemblerRecipeService.ReversedCraftingRecipe(
-          arrayOf(recipe.output.copy()), outputs.toTypedArray())
-    }
+    ): DisassemblerRecipeService.ReversedCraftingRecipe? = reverseResults[recipe]
 
     private data class StackKey(val item: Item, val metadata: Int)
   }

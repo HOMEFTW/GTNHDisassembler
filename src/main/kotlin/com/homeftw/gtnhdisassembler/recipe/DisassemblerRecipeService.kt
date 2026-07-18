@@ -45,6 +45,48 @@ object DisassemblerRecipeService {
 
   internal data class BatchStats(val generated: Int, val filtered: Int, val failed: Int)
 
+  internal enum class StandardStackKey {
+    TRAPPED_CHEST,
+    CHEST,
+    PLANKS,
+    COBBLESTONE,
+    DIAMOND,
+    LOG,
+    STICK,
+    SAPLING,
+    TORCH,
+    CIRCUIT_NAND_CHIP,
+    CIRCUIT_MICROPROCESSOR,
+    CIRCUIT_GOOD,
+    CIRCUIT_ADVANCED,
+    CIRCUIT_DATA,
+    CIRCUIT_MASTER,
+    CIRCUIT_QUANTUM_MAINFRAME,
+    CIRCUIT_CRYSTAL_MAINFRAME,
+    CIRCUIT_WETWARE_MAINFRAME,
+    CIRCUIT_BIO_MAINFRAME,
+    COIL_SUPERCONDUCTOR,
+    GRAPHENE_DUST,
+    VACUUM_TUBE,
+    SCHEMATIC,
+    RAIL_TRACK_0,
+    RAIL_TRACK_736,
+    RAIL_TRACK_816,
+    RAIL_MACHINE_ALPHA_14,
+    IC2_MIXED_METAL_INGOT,
+    TRANSFORMER_MV_LV,
+    IC2_BLOCK_ELECTRIC_3,
+    TRANSFORMER_HV_MV,
+    IC2_BLOCK_ELECTRIC_4,
+    TRANSFORMER_EV_HV,
+    IC2_BLOCK_ELECTRIC_5,
+    TRANSFORMER_IV_EV,
+    IC2_BLOCK_ELECTRIC_6,
+    AE2_MULTIPART_36,
+    AE2_MULTIPART_536,
+    GOODGEN_RADIATION_PLATE,
+  }
+
   internal interface RecipeRuntime {
     fun isStackValid(stack: ItemStack?): Boolean
 
@@ -56,21 +98,17 @@ object DisassemblerRecipeService {
 
     fun unified(prefix: OrePrefixes, material: Materials, amount: Long): ItemStack?
 
-    fun cheapestCircuit(material: Materials): ItemStack?
-
-    fun alwaysReplacement(stack: ItemStack): ItemStack?
-
-    fun unify(stack: ItemStack?): ItemStack?
-
-    fun hardOverride(input: ItemStack): List<ItemStack>?
+    fun standardStack(key: StandardStackKey): ItemStack?
 
     fun isTool(stack: ItemStack): Boolean
 
     fun associationPrefix(stack: ItemStack): OrePrefixes?
 
+    fun oreNames(stack: ItemStack): Iterable<String>
+
     fun hasUnpackerRecipe(stack: ItemStack): Boolean
 
-    fun isBlacklisted(stack: ItemStack): Boolean
+    fun unificationLookup(stack: ItemStack?): ItemStack?
 
     fun reverse(recipe: ReversedRecipeRegistry.CapturedRecipe): ReversedCraftingRecipe?
   }
@@ -81,81 +119,41 @@ object DisassemblerRecipeService {
     FAILED,
   }
 
-  private val alwaysReplace by lazy {
-    listOf(
-        ItemStack(Blocks.trapped_chest, 1, OreDictionary.WILDCARD_VALUE) to
-            ItemStack(Blocks.chest, 1, OreDictionary.WILDCARD_VALUE))
-  }
+  private val alwaysReplace = listOf(StandardStackKey.TRAPPED_CHEST to StandardStackKey.CHEST)
 
-  private val oreDictReplace by lazy {
-    listOf(
-        "plankWood" to ItemStack(Blocks.planks),
-        "stoneCobble" to ItemStack(Blocks.cobblestone),
-        "gemDiamond" to ItemStack(Items.diamond),
-        "logWood" to ItemStack(Blocks.log),
-        "stickWood" to ItemStack(Items.stick),
-        "treeSapling" to ItemStack(Blocks.sapling),
-    )
-  }
+  private val oreDictReplace =
+      listOf(
+          "plankWood" to StandardStackKey.PLANKS,
+          "stoneCobble" to StandardStackKey.COBBLESTONE,
+          "gemDiamond" to StandardStackKey.DIAMOND,
+          "logWood" to StandardStackKey.LOG,
+          "stickWood" to StandardStackKey.STICK,
+          "treeSapling" to StandardStackKey.SAPLING,
+      )
 
-  private val inputBlacklist by lazy {
-    buildList {
-      addIfValid(ItemList.Casing_Coil_Superconductor.get(1))
-      addIfValid(Materials.Graphene.getDust(1))
-      addIfValid(ItemList.Circuit_Parts_Vacuum_Tube.get(1))
-      addIfValid(ItemList.Schematic.get(1))
-
-      if (Mods.Railcraft.isModLoaded) {
-        addIfValid(GTModHandler.getModItem(Mods.Railcraft.ID, "track", 1L, 0))
-        addIfValid(GTModHandler.getModItem(Mods.Railcraft.ID, "track", 1L, 736))
-        addIfValid(GTModHandler.getModItem(Mods.Railcraft.ID, "track", 1L, 816))
-        addIfValid(GTModHandler.getModItem(Mods.Railcraft.ID, "machine.alpha", 1L, 14))
-      }
-
-      if (Mods.IndustrialCraft2.isModLoaded) {
-        addIfValid(IC2Items.getItem("mixedMetalIngot"))
-      }
-
-      addIfValid(ItemList.Transformer_MV_LV.get(1L))
-      if (Mods.IndustrialCraft2.isModLoaded) {
-        addIfValid(GTModHandler.getModItem(Mods.IndustrialCraft2.ID, "blockElectric", 1L, 3))
-      }
-      addIfValid(ItemList.Transformer_HV_MV.get(1L))
-      if (Mods.IndustrialCraft2.isModLoaded) {
-        addIfValid(GTModHandler.getModItem(Mods.IndustrialCraft2.ID, "blockElectric", 1L, 4))
-      }
-      addIfValid(ItemList.Transformer_EV_HV.get(1L))
-      if (Mods.IndustrialCraft2.isModLoaded) {
-        addIfValid(GTModHandler.getModItem(Mods.IndustrialCraft2.ID, "blockElectric", 1L, 5))
-      }
-      addIfValid(ItemList.Transformer_IV_EV.get(1L))
-      if (Mods.IndustrialCraft2.isModLoaded) {
-        addIfValid(GTModHandler.getModItem(Mods.IndustrialCraft2.ID, "blockElectric", 1L, 6))
-      }
-
-      if (Mods.AppliedEnergistics2.isModLoaded) {
-        addIfValid(
-            GTModHandler.getModItem(Mods.AppliedEnergistics2.ID, "item.ItemMultiPart", 1L, 36))
-        addIfValid(
-            GTModHandler.getModItem(Mods.AppliedEnergistics2.ID, "item.ItemMultiPart", 1L, 536))
-      }
-
-      if (Mods.GoodGenerator.isModLoaded) {
-        addIfValid(
-            GTModHandler.getModItem(Mods.GoodGenerator.ID, "radiationProtectionPlate", 1L, 0))
-      }
-    }
-  }
-
-  private val outputHardOverride by lazy {
-    buildList {
-      val matcher = ItemStack(Blocks.torch, 6)
-      val replacement = ItemStack(Items.stick)
-      if (GTUtility.isStackValid(matcher) && GTUtility.isStackValid(replacement)) {
-        add(GTItemStack(matcher) to replacement)
-      }
-    }
-  }
+  private val inputBlacklist =
+      listOf(
+          StandardStackKey.COIL_SUPERCONDUCTOR,
+          StandardStackKey.GRAPHENE_DUST,
+          StandardStackKey.VACUUM_TUBE,
+          StandardStackKey.SCHEMATIC,
+          StandardStackKey.RAIL_TRACK_0,
+          StandardStackKey.RAIL_TRACK_736,
+          StandardStackKey.RAIL_TRACK_816,
+          StandardStackKey.RAIL_MACHINE_ALPHA_14,
+          StandardStackKey.IC2_MIXED_METAL_INGOT,
+          StandardStackKey.TRANSFORMER_MV_LV,
+          StandardStackKey.IC2_BLOCK_ELECTRIC_3,
+          StandardStackKey.TRANSFORMER_HV_MV,
+          StandardStackKey.IC2_BLOCK_ELECTRIC_4,
+          StandardStackKey.TRANSFORMER_EV_HV,
+          StandardStackKey.IC2_BLOCK_ELECTRIC_5,
+          StandardStackKey.TRANSFORMER_IV_EV,
+          StandardStackKey.IC2_BLOCK_ELECTRIC_6,
+          StandardStackKey.AE2_MULTIPART_36,
+          StandardStackKey.AE2_MULTIPART_536,
+          StandardStackKey.GOODGEN_RADIATION_PLATE,
+      )
 
   private const val OVERRIDE_EUT = 30
   private const val OVERRIDE_DURATION = 600
@@ -178,35 +176,92 @@ object DisassemblerRecipeService {
     override fun unified(prefix: OrePrefixes, material: Materials, amount: Long): ItemStack? =
         GTOreDictUnificator.get(prefix, material, amount)
 
-    override fun cheapestCircuit(material: Materials): ItemStack? =
-        getCheapestCircuitOrNull(material)
-
-    override fun alwaysReplacement(stack: ItemStack): ItemStack? =
-        alwaysReplace
-            .firstOrNull { (matcher, _) -> stacksEqual(stack, matcher, true) }
-            ?.second
-            ?.copy()
-
-    override fun unify(stack: ItemStack?): ItemStack? = handleUnification(stack)
-
-    override fun hardOverride(input: ItemStack): List<ItemStack>? =
-        outputHardOverride
-            .firstOrNull { (matcher, _) -> matcher.isStackEqual(input) }
-            ?.let { listOf(it.second.copy()) }
+    override fun standardStack(key: StandardStackKey): ItemStack? =
+        when (key) {
+          StandardStackKey.TRAPPED_CHEST ->
+              ItemStack(Blocks.trapped_chest, 1, OreDictionary.WILDCARD_VALUE)
+          StandardStackKey.CHEST -> ItemStack(Blocks.chest, 1, OreDictionary.WILDCARD_VALUE)
+          StandardStackKey.PLANKS -> ItemStack(Blocks.planks)
+          StandardStackKey.COBBLESTONE -> ItemStack(Blocks.cobblestone)
+          StandardStackKey.DIAMOND -> ItemStack(Items.diamond)
+          StandardStackKey.LOG -> ItemStack(Blocks.log)
+          StandardStackKey.STICK -> ItemStack(Items.stick)
+          StandardStackKey.SAPLING -> ItemStack(Blocks.sapling)
+          StandardStackKey.TORCH -> ItemStack(Blocks.torch, 6)
+          StandardStackKey.CIRCUIT_NAND_CHIP -> ItemList.NandChip.get(1)
+          StandardStackKey.CIRCUIT_MICROPROCESSOR -> ItemList.Circuit_Microprocessor.get(1)
+          StandardStackKey.CIRCUIT_GOOD -> ItemList.Circuit_Good.get(1)
+          StandardStackKey.CIRCUIT_ADVANCED -> ItemList.Circuit_Advanced.get(1)
+          StandardStackKey.CIRCUIT_DATA -> ItemList.Circuit_Data.get(1)
+          StandardStackKey.CIRCUIT_MASTER -> ItemList.Circuit_Master.get(1)
+          StandardStackKey.CIRCUIT_QUANTUM_MAINFRAME -> ItemList.Circuit_Quantummainframe.get(1)
+          StandardStackKey.CIRCUIT_CRYSTAL_MAINFRAME -> ItemList.Circuit_Crystalmainframe.get(1)
+          StandardStackKey.CIRCUIT_WETWARE_MAINFRAME -> ItemList.Circuit_Wetwaremainframe.get(1)
+          StandardStackKey.CIRCUIT_BIO_MAINFRAME -> ItemList.Circuit_Biomainframe.get(1)
+          StandardStackKey.COIL_SUPERCONDUCTOR -> ItemList.Casing_Coil_Superconductor.get(1)
+          StandardStackKey.GRAPHENE_DUST -> Materials.Graphene.getDust(1)
+          StandardStackKey.VACUUM_TUBE -> ItemList.Circuit_Parts_Vacuum_Tube.get(1)
+          StandardStackKey.SCHEMATIC -> ItemList.Schematic.get(1)
+          StandardStackKey.RAIL_TRACK_0 -> railcraftStack("track", 0)
+          StandardStackKey.RAIL_TRACK_736 -> railcraftStack("track", 736)
+          StandardStackKey.RAIL_TRACK_816 -> railcraftStack("track", 816)
+          StandardStackKey.RAIL_MACHINE_ALPHA_14 -> railcraftStack("machine.alpha", 14)
+          StandardStackKey.IC2_MIXED_METAL_INGOT ->
+              if (Mods.IndustrialCraft2.isModLoaded) IC2Items.getItem("mixedMetalIngot") else null
+          StandardStackKey.TRANSFORMER_MV_LV -> ItemList.Transformer_MV_LV.get(1L)
+          StandardStackKey.IC2_BLOCK_ELECTRIC_3 -> industrialCraftStack(3)
+          StandardStackKey.TRANSFORMER_HV_MV -> ItemList.Transformer_HV_MV.get(1L)
+          StandardStackKey.IC2_BLOCK_ELECTRIC_4 -> industrialCraftStack(4)
+          StandardStackKey.TRANSFORMER_EV_HV -> ItemList.Transformer_EV_HV.get(1L)
+          StandardStackKey.IC2_BLOCK_ELECTRIC_5 -> industrialCraftStack(5)
+          StandardStackKey.TRANSFORMER_IV_EV -> ItemList.Transformer_IV_EV.get(1L)
+          StandardStackKey.IC2_BLOCK_ELECTRIC_6 -> industrialCraftStack(6)
+          StandardStackKey.AE2_MULTIPART_36 -> appliedEnergisticsStack(36)
+          StandardStackKey.AE2_MULTIPART_536 -> appliedEnergisticsStack(536)
+          StandardStackKey.GOODGEN_RADIATION_PLATE ->
+              if (Mods.GoodGenerator.isModLoaded) {
+                GTModHandler.getModItem(Mods.GoodGenerator.ID, "radiationProtectionPlate", 1L, 0)
+              } else {
+                null
+              }
+        }
 
     override fun isTool(stack: ItemStack): Boolean = stack.item is MetaGeneratedTool
 
     override fun associationPrefix(stack: ItemStack): OrePrefixes? =
         GTOreDictUnificator.getAssociation(stack)?.mPrefix
 
+    override fun oreNames(stack: ItemStack): Iterable<String> =
+        OreDictionary.getOreIDs(stack).map(OreDictionary::getOreName)
+
     override fun hasUnpackerRecipe(stack: ItemStack): Boolean =
         RecipeMaps.unpackagerRecipes.findRecipeQuery().items(stack).find() != null
 
-    override fun isBlacklisted(stack: ItemStack): Boolean =
-        inputBlacklist.any { stacksEqual(it.toStack(), stack, true) }
+    override fun unificationLookup(stack: ItemStack?): ItemStack? = GTOreDictUnificator.get(stack)
 
     override fun reverse(recipe: ReversedRecipeRegistry.CapturedRecipe): ReversedCraftingRecipe? =
         recipe.toReversed().orElse(null)?.let { ReversedCraftingRecipe(it.mInputs, it.mOutputs) }
+
+    private fun railcraftStack(name: String, metadata: Int): ItemStack? =
+        if (Mods.Railcraft.isModLoaded) {
+          GTModHandler.getModItem(Mods.Railcraft.ID, name, 1L, metadata)
+        } else {
+          null
+        }
+
+    private fun industrialCraftStack(metadata: Int): ItemStack? =
+        if (Mods.IndustrialCraft2.isModLoaded) {
+          GTModHandler.getModItem(Mods.IndustrialCraft2.ID, "blockElectric", 1L, metadata)
+        } else {
+          null
+        }
+
+    private fun appliedEnergisticsStack(metadata: Int): ItemStack? =
+        if (Mods.AppliedEnergistics2.isModLoaded) {
+          GTModHandler.getModItem(Mods.AppliedEnergistics2.ID, "item.ItemMultiPart", 1L, metadata)
+        } else {
+          null
+        }
   }
 
   fun loadAll(): RecipeLoadStats {
@@ -263,6 +318,7 @@ object DisassemblerRecipeService {
               accepted
             }
             .groupBy { runtime.stackKey(it.outputs[0]) }
+            .mapValues { (_, recipes) -> recipes.map(::getReversedRecipe) }
 
     GTNHDisassembler.LOGGER.info(
         "loading reversed assembler recipes, total: {}", assemblerRecipes.size)
@@ -270,8 +326,8 @@ object DisassemblerRecipeService {
     for (recipes in assemblerRecipes.values) {
       try {
         val first = recipes.first()
-        val reversedInput = first.outputs.single()
-        val hardOverride = runtime.hardOverride(reversedInput)
+        val reversedInput = first.inputs.single()
+        val hardOverride = hardOverrideFor(reversedInput, runtime)
         val generatedRecipe =
             if (hardOverride != null) {
               GeneratedRecipe(
@@ -287,7 +343,7 @@ object DisassemblerRecipeService {
                   outputs =
                       discardInvalidOutputs(
                           handleRecipeTransformation(
-                              first.inputs, recipes.drop(1).map { it.inputs }.toSet(), runtime),
+                              first.outputs, recipes.drop(1).map { it.outputs }.toSet(), runtime),
                           runtime),
                   duration = first.duration,
                   eut = first.eut,
@@ -295,6 +351,10 @@ object DisassemblerRecipeService {
               )
             }
 
+        if (generatedRecipe.outputs.isEmpty()) {
+          filtered++
+          continue
+        }
         if (recipeSink(generatedRecipe)) generated++ else filtered++
       } catch (exception: Exception) {
         failed++
@@ -378,7 +438,7 @@ object DisassemblerRecipeService {
       }
 
       if (itemData.mPrefix == OrePrefixes.circuit) {
-        val circuit = runtime.cheapestCircuit(material)
+        val circuit = getCheapestCircuitOrNull(material, runtime)
         if (circuit != null) {
           circuit.stackSize = itemInSlot!!.stackSize
           transformed[index] = circuit
@@ -394,9 +454,9 @@ object DisassemblerRecipeService {
         transformed[index]!!.stackSize = min(transformed[index]!!.stackSize, itemInSlot!!.stackSize)
       }
 
-      runtime.alwaysReplacement(transformed[index]!!)?.let { transformed[index] = it }
+      alwaysReplacement(transformed[index]!!, runtime)?.let { transformed[index] = it }
 
-      transformed[index] = runtime.unify(transformed[index])
+      transformed[index] = handleUnification(transformed[index], runtime)
       transformed[index] = handleWildcard(transformed[index])
       transformed[index] = handleContainerItem(transformed[index])
     }
@@ -454,8 +514,11 @@ object DisassemblerRecipeService {
           prefix == OrePrefixes.crushedCentrifuged ||
           prefix == OrePrefixes.crushedPurified
 
-  internal fun hardOverrideFor(input: ItemStack, runtime: RecipeRuntime): List<ItemStack>? =
-      runtime.hardOverride(input)
+  internal fun hardOverrideFor(input: ItemStack, runtime: RecipeRuntime): List<ItemStack>? {
+    if (!matchesStandardStack(input, StandardStackKey.TORCH, runtime)) return null
+    val replacement = runtime.standardStack(StandardStackKey.STICK)
+    return if (runtime.isStackValid(replacement)) listOf(replacement!!.copy()) else null
+  }
 
   internal fun discardInvalidOutputs(
       outputs: Iterable<ItemStack?>,
@@ -463,62 +526,53 @@ object DisassemblerRecipeService {
   ): List<ItemStack> =
       outputs.filterNotNull().filter { runtime.isStackValid(it) && it.stackSize > 0 }
 
-  internal fun shouldDisassembleItemStackForTests(
-      stack: ItemStack?,
-      isTool: Boolean,
-      prefix: OrePrefixes?,
-      hasUnpackerRecipe: Boolean,
-  ): Boolean {
-    if (stack == null) return false
-    if (isTool) return false
-    if (prefix == OrePrefixes.circuit) return false
-    if (isOrePrefixBlocked(prefix)) return false
-    if (hasUnpackerRecipe) return false
-    return true
-  }
-
-  private fun getCheapestCircuitOrNull(first: Materials): ItemStack? =
-      when (first) {
-        Materials.ULV -> ItemList.NandChip.get(1)
-        Materials.LV -> ItemList.Circuit_Microprocessor.get(1)
-        Materials.MV -> ItemList.Circuit_Good.get(1)
-        Materials.HV -> ItemList.Circuit_Advanced.get(1)
-        Materials.EV -> ItemList.Circuit_Data.get(1)
-        Materials.LuV -> ItemList.Circuit_Master.get(1)
-        Materials.ZPM -> ItemList.Circuit_Quantummainframe.get(1)
-        Materials.SuperconductorUHV -> ItemList.Circuit_Crystalmainframe.get(1)
-        Materials.UHV -> ItemList.Circuit_Wetwaremainframe.get(1)
-        Materials.UEV -> ItemList.Circuit_Biomainframe.get(1)
+  private fun getCheapestCircuitOrNull(
+      material: Materials,
+      runtime: RecipeRuntime,
+  ): ItemStack? =
+      when (material) {
+        Materials.ULV -> StandardStackKey.CIRCUIT_NAND_CHIP
+        Materials.LV -> StandardStackKey.CIRCUIT_MICROPROCESSOR
+        Materials.MV -> StandardStackKey.CIRCUIT_GOOD
+        Materials.HV -> StandardStackKey.CIRCUIT_ADVANCED
+        Materials.EV -> StandardStackKey.CIRCUIT_DATA
+        Materials.LuV -> StandardStackKey.CIRCUIT_MASTER
+        Materials.ZPM -> StandardStackKey.CIRCUIT_QUANTUM_MAINFRAME
+        Materials.SuperconductorUHV -> StandardStackKey.CIRCUIT_CRYSTAL_MAINFRAME
+        Materials.UHV -> StandardStackKey.CIRCUIT_WETWARE_MAINFRAME
+        Materials.UEV -> StandardStackKey.CIRCUIT_BIO_MAINFRAME
         else -> null
-      }
+      }?.let(runtime::standardStack)
 
-  private fun handleUnification(stack: ItemStack?): ItemStack? {
+  private fun handleUnification(stack: ItemStack?, runtime: RecipeRuntime): ItemStack? {
     if (stack != null) {
-      oreDictionaryReplacement(
-              stack,
-              OreDictionary.getOreIDs(stack).map(OreDictionary::getOreName),
-              oreDictReplace,
-          )
-          ?.let {
-            return it
-          }
-    }
-    return GTOreDictUnificator.get(stack)
-  }
-
-  internal fun oreDictionaryReplacement(
-      stack: ItemStack,
-      oreNames: Iterable<String>,
-      replacements: List<Pair<String, ItemStack>>,
-  ): ItemStack? {
-    for (oreName in oreNames) {
-      for ((matcher, replacement) in replacements) {
-        if (oreName == matcher) {
-          return replacement.copy().also { it.stackSize = stack.stackSize }
+      for (oreName in runtime.oreNames(stack)) {
+        val replacementKey = oreDictReplace.firstOrNull { it.first == oreName }?.second ?: continue
+        val replacement = runtime.standardStack(replacementKey)
+        if (runtime.isStackValid(replacement)) {
+          return replacement!!.copy().also { it.stackSize = stack.stackSize }
         }
       }
     }
-    return null
+    return runtime.unificationLookup(stack)
+  }
+
+  private fun alwaysReplacement(stack: ItemStack, runtime: RecipeRuntime): ItemStack? =
+      alwaysReplace.firstNotNullOfOrNull { (matcherKey, replacementKey) ->
+        if (matchesStandardStack(stack, matcherKey, runtime)) {
+          runtime.standardStack(replacementKey)?.takeIf(runtime::isStackValid)?.copy()
+        } else {
+          null
+        }
+      }
+
+  private fun matchesStandardStack(
+      stack: ItemStack,
+      key: StandardStackKey,
+      runtime: RecipeRuntime,
+  ): Boolean {
+    val standardStack = runtime.standardStack(key)
+    return runtime.isStackValid(standardStack) && runtime.stacksEqual(stack, standardStack, true)
   }
 
   private fun handleWildcard(stack: ItemStack?): ItemStack? {
@@ -538,15 +592,26 @@ object DisassemblerRecipeService {
   private fun shouldDisassemble(stacks: Array<ItemStack>, runtime: RecipeRuntime): Boolean =
       stacks.size == 1 && shouldDisassembleItemStack(stacks[0], runtime)
 
-  private fun shouldDisassembleItemStack(stack: ItemStack?, runtime: RecipeRuntime): Boolean {
+  internal fun shouldDisassembleItemStack(
+      stack: ItemStack?,
+      runtime: RecipeRuntime = ProductionRuntime,
+  ): Boolean {
     if (stack == null || !runtime.isStackValid(stack)) return false
     if (runtime.isTool(stack)) return false
     if (runtime.associationPrefix(stack) == OrePrefixes.circuit) return false
     if (isOrePrefixBlocked(runtime.associationPrefix(stack))) return false
     if (runtime.hasUnpackerRecipe(stack)) return false
-    if (runtime.isBlacklisted(stack)) return false
+    if (inputBlacklist.any { matchesStandardStack(stack, it, runtime) }) return false
     return true
   }
+
+  internal fun getReversedRecipe(recipe: AssemblerRecipe): AssemblerRecipe =
+      AssemblerRecipe(
+          inputs = recipe.outputs,
+          outputs = recipe.inputs,
+          duration = recipe.duration,
+          eut = recipe.eut,
+      )
 
   private fun loadCapturedRecipes(
       recipes: List<ReversedRecipeRegistry.CapturedRecipe>,
@@ -584,6 +649,7 @@ object DisassemblerRecipeService {
               eut = CRAFTING_EUT,
               description = "Generated from GT Crafting Recipe",
           )
+      if (generatedRecipe.outputs.isEmpty()) return RecipeResult.FILTERED
       if (recipeSink(generatedRecipe)) RecipeResult.GENERATED else RecipeResult.FILTERED
     } catch (exception: Exception) {
       GTNHDisassembler.LOGGER.warn("failed to process captured crafting recipe", exception)
@@ -600,10 +666,6 @@ object DisassemblerRecipeService {
           .setNEIDesc(recipe.description)
           .addTo(MTEDisassembler.RECIPE_MAP)
           .isNotEmpty()
-
-  private fun MutableList<GTItemStack>.addIfValid(stack: ItemStack?) {
-    if (GTUtility.isStackValid(stack)) add(GTItemStack(stack))
-  }
 
   private fun GTRecipe.toAssemblerRecipe() =
       AssemblerRecipe(
