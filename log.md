@@ -1,5 +1,23 @@
 # 开发日志
 
+## 2026-07-18：修复禁用拆解机时的配方快照释放
+
+### 已完成
+
+- `enableDisassembler=false` 时，`GTNHDisassembler.loadComplete` 会通过原子 `drain()` 释放 Mixin 捕获的配方快照，避免注册表常驻内存。
+- 生命周期回归测试先取得 `expected:<0> but was:<1>` 的 RED，再取得 GREEN；focused 测试、`spotlessCheck`、`cleanTest test` 与 `build` 全部通过，全量结果为 9 个测试套件共 31 个测试，0 failures、0 errors、0 skipped。
+- 最终 Minor 修复通过规格与质量双审，均为 Approved。
+
+### 遇到的问题
+
+- **禁用分支遗留捕获配方**：`loadComplete` 原先在禁用时直接返回，未消费 `ReversedRecipeRegistry` → 在返回前原子 `drain()`，并由真实生命周期事件行为测试锁定清理结果。
+
+### 已做决定
+
+- 禁用拆解机时只释放已捕获的配方快照，不加载动态配方；客户端 smoke 测试仍按用户要求取消。
+
+---
+
 ## 2026-07-18：完成非客户端构建与 JAR 验证
 
 ### 已完成

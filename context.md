@@ -6,7 +6,7 @@
 - Mod ID：`gtnhdisassembler`
 - 包名：`com.homeftw.gtnhdisassembler`
 - 目标：Minecraft `1.7.10` + GTNH `2.9.0-beta-1`
-- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；非客户端构建、30 个自动化测试与发布 JAR 已验证，客户端运行期验证按用户要求取消。
+- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；非客户端构建、31 个自动化测试与发布 JAR 已验证，客户端运行期验证按用户要求取消。
 
 ## 已实现内容
 
@@ -59,7 +59,7 @@
 
 ### 自动化测试
 
-- fresh `cleanTest test` 共执行 8 个测试套件、30 个测试，0 failures、0 errors、0 skipped。
+- fresh `cleanTest test` 共执行 9 个测试套件、31 个测试，0 failures、0 errors、0 skipped。
 - `MixinResourceTest` 验证 convention 要求的 `mixins.gtnhdisassembler.json` 已进入运行时 classpath 且是有效 JSON。
 
 ### 发布产物
@@ -80,7 +80,7 @@
 - 已确认采用最小忠实提取方案。
 - 已确认不保留旧 GTNN 存档兼容。
 - `GTNHDisassembler` 是唯一 FML 入口；`preInit` 先拒绝与 GTNH-NO-NERF（`gtnn`）同载，再读取 `DisassemblerConfig`。
-- `init` 仅在 `enableDisassembler=true` 时注册 12 台机器；`loadComplete` 在启用时加载动态配方，并记录 assembler、crafting、filtered、failed 四项统计。
+- `init` 仅在 `enableDisassembler=true` 时注册 12 台机器；`loadComplete` 在启用时加载动态配方，并记录 assembler、crafting、filtered、failed 四项统计；禁用时会原子 `drain()` `ReversedRecipeRegistry`，释放 Mixin 捕获的配方快照以避免常驻内存。
 - `assets/gtnhdisassembler/lang/` 已提供 `en_US.lang` 与 `zh_CN.lang`，`mcmod.info` 已记录独立提取说明、HOMEFTW 作者及 Taskeren / ElytraServers 归属。
 - 根目录 `LICENSE` 与上游 MIT 许可证逐字一致，保留 `Copyright (c) 2025 Taskeren`；`README.md` 记录目标版本、安装、配置、默认 ID、兼容限制、上游与许可证。
 - `GTNHDisassemblerMetadataTest` 以反射验证真实 `@Mod` 元数据并完成 RED→GREEN；未为 Forge 生命周期添加测试专用生产接口。
@@ -93,7 +93,7 @@
 - 反向配方注册表只接受 `removable=true`，并对共享缓冲区使用统一同步锁。
 - `RecipeRuntime` 只抽象物品栈比较/标识、矿辞关联、标准栈解析、GT 配方查询、统一化查询和捕获配方反转等外部原语；替换表、电路等级、硬覆盖、黑名单和处理顺序由 `DisassemblerRecipeService` 单独拥有。
 - `ProductionRuntime` 直接调用 `CapturedRecipe.toReversed()`；plain JUnit 不替代 LaunchClassLoader 环境，真实链路的客户端验证因用户取消 smoke test 而未执行。
-- `DisassemblerRecipeServiceTest` 有 17 个聚焦测试；项目全量自动化测试共 30 个，全部通过。这些结果不等同于客户端运行期验证。
+- `DisassemblerRecipeServiceTest` 有 17 个聚焦测试；项目全量自动化测试共 31 个，全部通过。这些结果不等同于客户端运行期验证。
 - BartWorks API 位于 GT5-Unofficial `5.09.52.594`，无需单独依赖或加载判断。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
