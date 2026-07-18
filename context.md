@@ -1,0 +1,50 @@
+# 项目上下文
+
+## 基本信息
+
+- 模组名：`GTNH Disassembler`
+- Mod ID：`gtnhdisassembler`
+- 包名：`com.homeftw.gtnhdisassembler`
+- 目标：Minecraft `1.7.10` + GTNH `2.9.0-beta-1`
+- 当前状态：设计完成，尚未搭建代码工程
+
+## 已实现内容
+
+### 机器
+
+尚未实现。
+
+### 物品
+
+尚未实现。
+
+### 方块
+
+尚未实现。
+
+### 材料
+
+无自定义材料。
+
+### 配方
+
+尚未实现。
+
+### 配置项
+
+尚未实现。
+
+### Mixin
+
+尚未实现。
+
+## 依赖
+
+- 设计目标依赖 GT5-Unofficial `5.09.52.594`。
+- 设计目标运行环境为 GTNH `2.9.0-beta-1`，并使用 Forgelin 与 GTNH Mixin 基础设施。
+
+## 架构说明
+
+- 已确认采用最小忠实提取方案。
+- 已确认不保留旧 GTNN 存档兼容。
+- 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。
