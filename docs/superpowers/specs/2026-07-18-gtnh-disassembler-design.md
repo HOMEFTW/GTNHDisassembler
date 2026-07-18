@@ -22,7 +22,7 @@
 - LV 至 UIV 共 12 个电压等级的单方块拆解机。
 - 独立的拆解机 `RecipeMap`，规格为 1 个物品输入、最多 9 个物品输出、无流体输入输出。
 - 从装配机配方动态生成拆解配方。
-- 捕获并反转 GregTech 标记为可逆的有序与无序合成配方。
+- 捕获并反转 GT5-Unofficial 2.9 调用点允许移除的有序与无序合成配方。
 - 上游的输入过滤、材料替换、矿辞统一、容器物品过滤、黑名单和硬覆盖规则。
 - 可配置的启用开关与 MTE ID 起始值。
 - 中英文名称、说明和配方界面文本。
@@ -80,7 +80,7 @@ GT5-Unofficial 5.09.52.594 已移除旧 `GTShapedRecipe` 和 `GTShapelessRecipe`
 - `GTModHandler` 创建 `GTShapedRecipe` 和 `GTShapelessRecipe` 的位置。
 - `BWUtil.createGTCraftingRecipe` 创建 `GTShapedRecipe` 的位置。
 
-Mixin 必须捕获调用点参数 `aReversible`，只有该值为 `true` 时才把原始输出与配方参数写入 `ReversedRecipeRegistry`；不得误用相邻的 `aRemovable` 参数。构建测试必须检查目标方法、构造器描述符和布尔参数位置，避免升级依赖后 Mixin 静默失效。
+GT5-Unofficial 5.09.52.594 的无序配方注册路径不再携带 `aReversible`，上游适配在两个路径中均使用 `aRemovable` 作为拆解资格。Mixin 必须捕获 shaped/BW 路径中 ordinal 3 的 `aRemovable`，以及 shapeless 路径中 ordinal 2 的 `aRemovable`；只有该值为 `true` 时才把原始输出与配方参数写入 `ReversedRecipeRegistry`。构建测试必须检查目标方法、构造器描述符和布尔参数位置，避免升级依赖后 Mixin 静默失效。
 
 ### 装配机配方反转
 
