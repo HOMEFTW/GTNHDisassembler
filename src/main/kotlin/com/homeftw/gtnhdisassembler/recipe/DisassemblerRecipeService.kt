@@ -293,11 +293,32 @@ object DisassemblerRecipeService {
   }
 
   internal fun loadAssemblerRecipesToDisassembler(): BatchStats =
-      loadAssemblerRecipesToDisassembler(
-          RecipeMaps.assemblerRecipes.allRecipes.map { it.toAssemblerRecipe() },
+      loadRawAssemblerRecipesToDisassembler(
+          RecipeMaps.assemblerRecipes.allRecipes,
           ::addGeneratedRecipe,
           ProductionRuntime,
       )
+
+  internal fun loadRawAssemblerRecipesToDisassembler(
+      sourceRecipes: Iterable<GTRecipe>,
+      recipeSink: (GeneratedRecipe) -> Boolean,
+      runtime: RecipeRuntime,
+  ): BatchStats {
+    var conversionFailures = 0
+    val convertedRecipes =
+        sourceRecipes.mapNotNull { recipe ->
+          try {
+            recipe.toAssemblerRecipe()
+          } catch (exception: Exception) {
+            if (exception is ArrayIndexOutOfBoundsException) throw exception
+            conversionFailures++
+            GTNHDisassembler.LOGGER.warn("failed to convert raw assembler recipe", exception)
+            null
+          }
+        }
+    val stats = loadAssemblerRecipesToDisassembler(convertedRecipes, recipeSink, runtime)
+    return stats.copy(failed = stats.failed + conversionFailures)
+  }
 
   internal fun loadAssemblerRecipesToDisassembler(
       sourceRecipes: Collection<AssemblerRecipe>,
@@ -526,6 +547,9 @@ object DisassemblerRecipeService {
   ): List<ItemStack> =
       outputs.filterNotNull().filter { runtime.isStackValid(it) && it.stackSize > 0 }
 
+  internal fun copyRawItemStacks(stacks: Array<out ItemStack?>): Array<ItemStack> =
+      stacks.mapNotNull { it?.copy() }.toTypedArray()
+
   private fun getCheapestCircuitOrNull(
       material: Materials,
       runtime: RecipeRuntime,
@@ -669,8 +693,8 @@ object DisassemblerRecipeService {
 
   private fun GTRecipe.toAssemblerRecipe() =
       AssemblerRecipe(
-          mInputs.map(ItemStack::copy).toTypedArray(),
-          mOutputs.map(ItemStack::copy).toTypedArray(),
+          copyRawItemStacks(mInputs),
+          copyRawItemStacks(mOutputs),
           mDuration,
           mEUt,
       )

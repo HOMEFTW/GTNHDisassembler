@@ -147,6 +147,20 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
+  fun `raw assembler arrays discard null slots and copy valid stacks`() {
+    val first = ItemStack(Item(), 2)
+    val second = ItemStack(Item(), 3)
+
+    val copied = DisassemblerRecipeService.copyRawItemStacks(arrayOf(first, null, second, null))
+
+    assertEquals(2, copied.size)
+    assertSame(first.item, copied[0].item)
+    assertSame(second.item, copied[1].item)
+    assertFalse(first === copied[0])
+    assertFalse(second === copied[1])
+  }
+
+  @Test
   fun `tool circuit ore and unpacker recipes are blocked`() {
     val candidate = ItemStack(Item())
     assertFalse(DisassemblerRecipeService.shouldDisassembleItemStack(null, TestRuntime()))
@@ -266,17 +280,25 @@ class DisassemblerRecipeServiceTest {
 
   @Test
   fun `captured shaped and shapeless recipes reverse safely`() {
-    val shaped = ReversedRecipeRegistry.Shaped(arrayOf("I", 'I', Item()), ItemStack(Item()))
-    val shapeless = ReversedRecipeRegistry.Shapeless(arrayOf(Item()), ItemStack(Item()))
+    val shapedComponent = Item()
+    val shapedMachine = Item()
+    val shapelessComponent = Item()
+    val shapelessMachine = Item()
+    val shaped =
+        ReversedRecipeRegistry.Shaped(
+            arrayOf("I", 'I', ItemStack(shapedComponent, 2)), ItemStack(shapedMachine))
+    val shapeless =
+        ReversedRecipeRegistry.Shapeless(
+            arrayOf(ItemStack(shapelessComponent, 3)), ItemStack(shapelessMachine))
     val empty = ReversedRecipeRegistry.Shaped(emptyArray(), ItemStack(Item()))
     val runtime =
         TestRuntime().apply {
           reverseResults[shaped] =
               DisassemblerRecipeService.ReversedCraftingRecipe(
-                  arrayOf(shaped.output.copy()), arrayOf(ItemStack(Item())))
+                  arrayOf(shaped.output.copy()), arrayOf(ItemStack(shapedComponent, 2)))
           reverseResults[shapeless] =
               DisassemblerRecipeService.ReversedCraftingRecipe(
-                  arrayOf(shapeless.output.copy()), arrayOf(ItemStack(Item())))
+                  arrayOf(shapeless.output.copy()), arrayOf(ItemStack(shapelessComponent, 3)))
         }
     val generated = arrayListOf<DisassemblerRecipeService.GeneratedRecipe>()
 
@@ -296,6 +318,9 @@ class DisassemblerRecipeServiceTest {
     assertEquals(1, stats.filtered)
     assertEquals(0, stats.failed)
     assertEquals(2, generated.size)
+    assertEquals(listOf(shapedMachine, shapelessMachine), generated.map { it.input.item })
+    assertEquals(
+        listOf(shapedComponent, shapelessComponent), generated.map { it.outputs.single().item })
     assertTrue(generated.all { it.duration == 300 && it.eut == 30 })
   }
 
@@ -315,6 +340,30 @@ class DisassemblerRecipeServiceTest {
     assertEquals(0, stats.craftingGenerated)
     assertEquals(0, stats.filtered)
     assertEquals(1, stats.failed)
+  }
+
+  @Test
+  fun `load statistics count rejected assembler sinks as filtered`() {
+    val source = recipe(arrayOf(ItemStack(Item())), arrayOf(ItemStack(Item())), 20, 8)
+
+    val stats =
+        DisassemblerRecipeService.loadAssemblerRecipesToDisassembler(
+            listOf(source), recipeSink = { false }, runtime = TestRuntime())
+
+    assertEquals(0, stats.generated)
+    assertEquals(1, stats.filtered)
+    assertEquals(0, stats.failed)
+  }
+
+  @Test(expected = ArrayIndexOutOfBoundsException::class)
+  fun `assembler array index failures are rethrown`() {
+    val source = recipe(arrayOf(ItemStack(Item())), arrayOf(ItemStack(Item())), 20, 8)
+
+    DisassemblerRecipeService.loadAssemblerRecipesToDisassembler(
+        listOf(source),
+        recipeSink = { throw ArrayIndexOutOfBoundsException("synthetic processing failure") },
+        runtime = TestRuntime(),
+    )
   }
 
   private fun recipe(
