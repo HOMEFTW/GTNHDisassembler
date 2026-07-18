@@ -34,6 +34,8 @@
 |---|---:|---:|---:|---|
 | `gtnhdisassembler.recipe.disassembler` | 1 | 9 | 0 / 0 | 已定义，动态配方尚未导入 |
 
+- `ReversedRecipeRegistry` 已实现 shaped/shapeless 配方暂存、输入输出快照和原子 `drain()`；Mixin 尚未接入。
+
 ### 配置项
 
 | 配置键 | 默认值 | 说明 |
@@ -61,6 +63,7 @@
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。
 - `MTEDisassembler` 使用 GTNH 2.9 双流体槽构造器参数，机器配方采用 GregTech `X` token。
 - `DisassemblerMachineRegistry` 在构造机器前预检全部 12 个 ID，避免碰撞路径产生部分注册。
+- 反向配方注册表只接受 `removable=true`，并对共享缓冲区使用统一同步锁。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
 - 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。

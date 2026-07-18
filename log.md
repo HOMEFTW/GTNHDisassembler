@@ -1,5 +1,26 @@
 # 开发日志
 
+## 2026-07-18：实现可测试的反向配方捕获注册表
+
+### 已完成
+
+- 实现 shaped 与 shapeless 合成配方的暂存类型，并调用 GT 2.9 `GTUtility` 反向配方 API。
+- 只捕获 `removable=true` 的配方，支持 `size`、原子 `drain()` 和测试清理。
+- 在注册时复制输出、输入数组和直接包含的 `ItemStack`，隔离数量与 NBT 后续变更。
+- 完成 TDD、Spotless、聚焦测试和 `compileKotlin`，规格与质量审查均通过。
+
+### 遇到的问题
+
+- **输入只做数组浅复制**：调用方修改原 `ItemStack` 后会污染 loadComplete 阶段的反向配方 → 添加快照行为测试，并复制直接 `ItemStack` 元素。
+- **注册与 drain 存在竞态窗口**：`toList()` 与 `clear()` 之间的新增配方可能被静默删除 → 所有共享列表操作统一使用 `synchronized(recipes)`。
+
+### 已做决定
+
+- 只复制实际确认的直接 `ItemStack` 配方值，不擅自转换未知嵌套集合或数组类型。
+- 保留计划内的 captured recipe `data class`；数组 equality/hashCode 风险当前没有实际调用方。
+
+---
+
 ## 2026-07-18：实现碰撞安全的拆解机注册
 
 ### 已完成
