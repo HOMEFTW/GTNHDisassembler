@@ -11,6 +11,12 @@ minecraft {
     extraRunJvmArguments.add("-Xms4G")
 }
 
+jar {
+    from("LICENSE") {
+        into("META-INF")
+    }
+}
+
 test {
     useJUnit()
 }
