@@ -1,5 +1,25 @@
 # 开发日志
 
+## 2026-07-18：定义 12 级拆解机与 RecipeMap
+
+### 已完成
+
+- 实现 LV–UIV 共 12 个等级的拆解机英文名和命名空间翻译键。
+- 定义独立 `gtnhdisassembler.recipe.disassembler` RecipeMap，设置 1 个物品输入、9 个物品输出和无流体 IO。
+- 实现 `MTEDisassembler`，使用 GTNH 2.9 双流体槽构造器和 GregTech 机器配方 token。
+- 完成命名 TDD、Spotless、聚焦测试和 `compileKotlin`，规格与质量审查均通过。
+
+### 遇到的问题
+
+- **Kotlin daemon 临时目录权限不足**：沙箱无法写入 daemon 标记文件 → Gradle 自动回退到进程内 Kotlin 编译，测试和生产编译结果均成功。
+
+### 已做决定
+
+- 当前机器没有实例专属运行行为，沿用 `MTEBasicMachineWithRecipe` 的克隆实现；如将来增加实例 override，需同步实现专用 `newMetaEntity`。
+- `MachineNames` 测试保持计划内的代表性名称断言，不扩展本阶段功能范围。
+
+---
+
 ## 2026-07-18：实现拆解机 MTE ID 配置
 
 ### 已完成

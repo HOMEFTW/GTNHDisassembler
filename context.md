@@ -12,7 +12,9 @@
 
 ### 机器
 
-尚未实现。
+| 名称 | Meta ID | 类型 | 状态 |
+|---|---|---|---|
+| LV–UIV 拆解机（12 级） | 由 `mteIdBase` 决定，默认 `31900–31911` | `MTEBasicMachineWithRecipe` | 已定义，尚未注册 |
 
 ### 物品
 
@@ -28,7 +30,9 @@
 
 ### 配方
 
-尚未实现。
+| RecipeMap | 输入 | 输出 | 流体 IO | 状态 |
+|---|---:|---:|---:|---|
+| `gtnhdisassembler.recipe.disassembler` | 1 | 9 | 0 / 0 | 已定义，动态配方尚未导入 |
 
 ### 配置项
 
@@ -55,6 +59,7 @@
 - 已确认 2.9 Mixin 捕获 `aRemovable`：shaped/BW 使用 boolean ordinal 3，shapeless 使用 boolean ordinal 2。
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。
+- `MTEDisassembler` 使用 GTNH 2.9 双流体槽构造器参数，机器配方采用 GregTech `X` token。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
 - 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。
