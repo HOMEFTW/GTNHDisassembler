@@ -1,5 +1,26 @@
 # 开发日志
 
+## 2026-07-18：完成 GTNH 2.9 工程脚手架
+
+### 已完成
+
+- 搭建 GTNH `2.9.0-beta-1` 的 Kotlin 与独立 Mixin source set 工程。
+- 固定 GT5-Unofficial、Forgelin、NewHorizonsCoreMod、GTNHLib 和 JUnit 依赖。
+- 添加 Gradle Wrapper、模组元数据、Access Transformer 占位文件和可提交的包目录占位文件。
+- 运行 `.\gradlew.bat help --no-daemon --no-configuration-cache --console=plain`，确认构建可配置。
+
+### 遇到的问题
+
+- **Gradle JVM 无法解析 `raw.githubusercontent.com`**：GTNH convention 的 `CodeStyleModule` 通过 Blowdryer 下载 `ExampleMod1.7.10` 标签 `0.2.2` 的 `spotless.gradle` 时稳定抛出 `UnknownHostException` → 使用 convention 官方支持的 `LOCAL` 模式，并随项目提供自包含的同版本 Spotless 配置。
+- **空工程无法解析 `modGroup` 和 `mixinsPackage`**：convention 要求对应源码目录存在 → 在 Kotlin 根包和 Java Mixin 包中加入 `.gitkeep`，后续源码加入后可删除。
+
+### 已做决定
+
+- 保留 Spotless 检查，不修改系统 hosts，也不依赖机器临时 Blowdryer 缓存。
+- 本地 Spotless 配置保持官方 `0.2.2` 的目标、import 顺序和 Kotlin/Scala 格式器版本。
+
+---
+
 ## 2026-07-18：完成详细实施计划
 
 ### 已完成

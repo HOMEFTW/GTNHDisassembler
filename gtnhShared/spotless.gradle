@@ -1,0 +1,38 @@
+// Vendored from GTNewHorizons/ExampleMod1.7.10 tag 0.2.2.
+// Kept self-contained to avoid Blowdryer downloads during configuration.
+apply plugin: 'com.diffplug.spotless'
+
+spotless {
+    encoding 'UTF-8'
+
+    format 'misc', {
+        target '.gitignore'
+
+        trimTrailingWhitespace()
+        indentWithSpaces(4)
+        endWithNewline()
+    }
+    java {
+        target 'src/*/java/**/*.java', 'src/*/scala/**/*.java'
+
+        toggleOffOn()
+        importOrder 'java', 'javax', 'net', 'org', 'com'
+        removeUnusedImports()
+        eclipse('4.19.0')
+    }
+    kotlin {
+        target 'src/*/kotlin/**/*.kt'
+
+        toggleOffOn()
+        ktfmt('0.39')
+
+        trimTrailingWhitespace()
+        indentWithSpaces(4)
+        endWithNewline()
+    }
+    scala {
+        target 'src/*/scala/**/*.scala'
+
+        scalafmt('3.7.1')
+    }
+}

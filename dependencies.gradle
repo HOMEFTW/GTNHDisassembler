@@ -1,0 +1,18 @@
+elytraModpackVersion {
+    gtnhVersion = "2.9.0-beta-1"
+    manifestNoCache = true
+    attachManifestVersionToJar = false
+}
+
+dependencies {
+    runtimeOnly(gtnhDev("Forgelin"))
+    implementation(gtnhDev("GT5-Unofficial"))
+    implementation(gtnhDev("NewHorizonsCoreMod"))
+    implementation(gtnhDev("GTNHLib"))
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.hamcrest:hamcrest-core:1.3")
+}
+
+String gtnhDev(String name, String classifier = "dev") {
+    return elytraModpackVersion.gtnh(name, classifier)
+}
