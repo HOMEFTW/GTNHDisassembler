@@ -32,7 +32,7 @@ object DisassemblerConfig {
 
   fun mteIds(base: Int): IntRange {
     require(base >= 1) { "mteIdBase must be at least 1" }
-    require(base + MACHINE_COUNT - 1 <= Short.MAX_VALUE) {
+    require(base <= Short.MAX_VALUE.toInt() - MACHINE_COUNT + 1) {
       "mteIdBase must leave room for twelve machines"
     }
     return base until base + MACHINE_COUNT
