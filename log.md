@@ -1,5 +1,28 @@
 # 开发日志
 
+## 2026-07-18：完成动态拆解配方服务
+
+### 已完成
+
+- 实现 `DisassemblerRecipeService`，将装配机配方和已捕获的 GT shaped/shapeless 合成配方转换为拆解机配方。
+- 将 `alwaysReplace`、矿辞替换、火把到木棍硬覆盖、电路等级映射、输入黑名单和变换顺序集中在服务中；`RecipeRuntime` 只提供物品栈、矿辞、GT 查询、统一化和反转等外部原语。
+- 实现 `RecipeLoadStats` 与批次统计，分别记录装配机生成数、合成生成数、过滤数和失败数；配方接收器拒绝计入过滤，普通异常计入失败，`ArrayIndexOutOfBoundsException` 保持重抛。
+- 增加原始 `GTRecipe` 批次转换边界，逐条隔离普通转换异常，并用 `mapNotNull { it?.copy() }` 跳过 Java 物品输入/输出数组中的真实 null 槽，避免单条稀疏配方中止整批处理。
+- 完成 17 个聚焦测试、Spotless 和 `compileKotlin`；规格审查与两轮质量审查均通过。
+
+### 遇到的问题
+
+- **原始 GT 配方数组可含 null 槽**：旧实现对整表先执行 `map(ItemStack::copy)`，会在单条配方进入批次容错前抛出 NPE → 改为逐条转换，并由可测试的 nullable-array copier 过滤 null 后复制有效栈。
+- **plain JUnit 无法完整执行真实 `GTUtility` 反转链路**：首次缺少 `forestry.api.arboriculture.IToolGrafter`；临时加入精准 `ForestryMC` 测试运行依赖后，又缺少 `mods.railcraft.api.core.items.IToolCrowbar`，两者都源于加载 `MetaGeneratedTool` 的可选接口 → 确认为缺少 LaunchClassLoader 可选接口剥离的测试环境边界，未使用 Unsafe、伪造真实反转结果或完整 Forge bootstrap。
+
+### 已做决定
+
+- 生产 `ProductionRuntime` 继续直接调用 `CapturedRecipe.toReversed()`；普通单元测试只替换反转原语以覆盖服务统计和策略路径。
+- `ForestryMC` 不能单独形成可运行的真实反转测试，因此未保留无用途的测试依赖；真实 GTUtility/Forge 合同留给 Task 9 客户端烟雾测试。
+- 当前验证只证明 JVM 单元测试、格式、编译和静态契约通过，不声明客户端 Mixin 应用或动态配方导入已经通过。
+
+---
+
 ## 2026-07-18：实现 GT 2.9 配方调用点 Mixin
 
 ### 已完成
