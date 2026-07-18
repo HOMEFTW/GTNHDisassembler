@@ -14,7 +14,7 @@
 
 | 名称 | Meta ID | 类型 | 状态 |
 |---|---|---|---|
-| LV–UIV 拆解机（12 级） | 由 `mteIdBase` 决定，默认 `31900–31911` | `MTEBasicMachineWithRecipe` | 已定义，尚未注册 |
+| LV–UIV 拆解机（12 级） | 由 `mteIdBase` 决定，默认 `31900–31911` | `MTEBasicMachineWithRecipe` | 已定义并注册 |
 
 ### 物品
 
@@ -41,7 +41,7 @@
 | `general.enableDisassembler` | `true` | 启用全部拆解机。 |
 | `machine.mteIdBase` | `31900` | 12 个连续 GregTech MTE ID 的起始值。 |
 
-`mteIdBase` 的合法范围为 `1–32756`；默认生成 `31900–31911`，合法最大范围为 `32756–32767`。
+`mteIdBase` 的合法范围为 `1–32754`；默认生成 `31900–31911`，合法最大范围为 `32754–32765`。
 
 ### Mixin
 
@@ -60,6 +60,7 @@
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。
 - `MTEDisassembler` 使用 GTNH 2.9 双流体槽构造器参数，机器配方采用 GregTech `X` token。
+- `DisassemblerMachineRegistry` 在构造机器前预检全部 12 个 ID，避免碰撞路径产生部分注册。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
 - 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。
