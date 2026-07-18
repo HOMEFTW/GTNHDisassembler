@@ -147,7 +147,7 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `tool circuit ore unpacker and blacklist recipes are blocked in production order`() {
+  fun `tool circuit ore and unpacker recipes are blocked`() {
     val candidate = ItemStack(Item())
     assertFalse(DisassemblerRecipeService.shouldDisassembleItemStack(null, TestRuntime()))
     assertFalse(
@@ -177,7 +177,7 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `cheapest circuit wins through service tier mapping`() {
+  fun `cheapest circuit wins`() {
     val expensiveCircuit = Item()
     val cheapestCircuit = Item()
     val runtime =
@@ -208,7 +208,7 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `invalid and empty outputs are removed before recipe sink`() {
+  fun `invalid and empty outputs are discarded`() {
     val invalid = ItemStack(null as Item?)
     val empty = ItemStack(Item(), 0)
     val valid = ItemStack(Item(), 2)
@@ -265,7 +265,7 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
-  fun `captured shaped and shapeless recipes follow service statistics path`() {
+  fun `captured shaped and shapeless recipes reverse safely`() {
     val shaped = ReversedRecipeRegistry.Shaped(arrayOf("I", 'I', Item()), ItemStack(Item()))
     val shapeless = ReversedRecipeRegistry.Shapeless(arrayOf(Item()), ItemStack(Item()))
     val empty = ReversedRecipeRegistry.Shaped(emptyArray(), ItemStack(Item()))
