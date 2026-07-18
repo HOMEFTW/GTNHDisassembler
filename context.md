@@ -6,7 +6,7 @@
 - Mod ID：`gtnhdisassembler`
 - 包名：`com.homeftw.gtnhdisassembler`
 - 目标：Minecraft `1.7.10` + GTNH `2.9.0-beta-1`
-- 当前状态：12 级拆解机、配方捕获 Mixin 和动态拆解配方服务已实现；客户端烟雾测试与发布 JAR 尚未完成。
+- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；客户端烟雾测试、完整环境全量复测与发布 JAR 尚未完成。
 
 ## 已实现内容
 
@@ -60,12 +60,19 @@
 
 - 已配置 GTNH `2.9.0-beta-1` 清单和 GT5-Unofficial `5.09.52.594` 开发依赖。
 - 已配置 Forgelin、NewHorizonsCoreMod、GTNHLib、UniMixins 基础设施和 JUnit `4.13.2`。
+- FML 元数据要求 `forgelin` 与 `gregtech`，并由 `net.shadowfacts.forgelin.KotlinAdapter` 加载唯一 Kotlin 入口。
 - 测试运行时包含 JvmDowngrader Java API 的 `downgraded-8` 分类器，以满足 GTNHLib 在 Java 8 测试 JVM 上的 API 依赖。
 
 ## 架构说明
 
 - 已确认采用最小忠实提取方案。
 - 已确认不保留旧 GTNN 存档兼容。
+- `GTNHDisassembler` 是唯一 FML 入口；`preInit` 先拒绝与 GTNH-NO-NERF（`gtnn`）同载，再读取 `DisassemblerConfig`。
+- `init` 仅在 `enableDisassembler=true` 时注册 12 台机器；`loadComplete` 在启用时加载动态配方，并记录 assembler、crafting、filtered、failed 四项统计。
+- `assets/gtnhdisassembler/lang/` 已提供 `en_US.lang` 与 `zh_CN.lang`，`mcmod.info` 已记录独立提取说明、HOMEFTW 作者及 Taskeren / ElytraServers 归属。
+- 根目录 `LICENSE` 与上游 MIT 许可证逐字一致，保留 `Copyright (c) 2025 Taskeren`；`README.md` 记录目标版本、安装、配置、默认 ID、兼容限制、上游与许可证。
+- `GTNHDisassemblerMetadataTest` 以反射验证真实 `@Mod` 元数据并完成 RED→GREEN；未为 Forge 生命周期添加测试专用生产接口。
+- Spotless、`compileMixinJava`、JAR 资源路径和 LICENSE 一致性检查已通过；全量 `test` 因在线 TLS 与离线缓存缺依赖未取得成功退出码，留给 Task 9 继续验证。
 - 已确认 2.9 Mixin 捕获 `aRemovable`：shaped/BW 使用 boolean ordinal 3，shapeless 使用 boolean ordinal 2。
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。

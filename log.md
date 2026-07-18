@@ -1,5 +1,27 @@
 # 开发日志
 
+## 2026-07-18：完成独立拆解机生命周期与发布元数据
+
+### 已完成
+
+- 将 `GTNHDisassembler` 扩展为唯一 FML 入口，加入 `gtnn` 互斥门控，并按 `preInit` 配置加载、`init` 机器注册、`loadComplete` 动态配方加载与四项统计日志组织生命周期。
+- 添加英文与中文语言资源，补齐 `mcmod.info`、安装与配置说明 `README.md`，并逐字复制上游 MIT `LICENSE`，保留 Taskeren 版权归属。
+- 为真实 `@Mod` 注解元数据添加反射契约测试，完成预期 RED 到 GREEN。
+- 完成 Spotless、`compileMixinJava`、JAR 资源路径、README/元数据关键字段和 LICENSE 逐字一致性检查。
+- Task 8 规格审查与质量审查均通过，质量审查无 Critical、Important 或 Minor 问题。
+
+### 遇到的问题
+
+- **全量 `test` 未取得成功退出码**：在线解析 Minecraft Libraries、GTNH Nexus 与 Google Maven 时发生 TLS 握手失败；离线验证又分别缺少 LWJGL 或 Kotlin stdlib 缓存 → 未修改项目构建配置，保留给 Task 9 在完整环境中继续验证，不声明全量测试或客户端成功。
+- **Gradle problems report 被外部进程锁定**：`build/reports/problems/problems-report.html` 无法覆盖 → 验证命令使用 Gradle 官方 `--no-problems-report` 绕过，未修改构建脚本。
+
+### 已做决定
+
+- 生命周期事件无法在 plain JUnit 中忠实实例化且不应为测试增加生产 seam，因此只为真实入口注解编写最小契约测试；运行时生命周期与客户端行为留给 Task 9 烟雾测试。
+- 保持独立模组与 GTNH-NO-NERF（`gtnn`）互斥，也不兼容旧 GTNN 拆解机存档。
+
+---
+
 ## 2026-07-18：完成动态拆解配方服务
 
 ### 已完成
