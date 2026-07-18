@@ -21,6 +21,7 @@
 - [x] 定义 LV–UIV 共 12 个等级的拆解机名称、RecipeMap 与 MTE 类型。
 - [x] 以碰撞预检方式注册 12 台拆解机与独立 RecipeMap。
 - [x] 实现 `aRemovable` 门控的 shaped/shapeless 反向配方捕获注册表。
+- [x] 实现并静态验证 GTNH 2.9 的 GT/BW 配方调用点 Mixin。
 
 ## 拒绝或延期
 

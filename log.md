@@ -1,5 +1,28 @@
 # 开发日志
 
+## 2026-07-18：实现 GT 2.9 配方调用点 Mixin
+
+### 已完成
+
+- 为 GT shaped、GT shapeless 和 BW shaped 配方创建调用点实现 `@WrapOperation` 捕获。
+- 捕获 2.9 的 `aRemovable`：shaped/BW 使用 boolean ordinal `3`，shapeless 使用 ordinal `2`，全部 `require=1`。
+- 添加 required late Mixin loader、配置 JSON、refmap 和独立 Mixin source set 编译。
+- 添加 ASM 契约测试，锁定方法描述符、`NEW`/`<init>`、构造点数量和 LVT 参数 ordinal。
+- 完成 Spotless、契约测试、`compileMixinJava`、`compileKotlin`，规格与质量审查均通过。
+
+### 遇到的问题
+
+- **resolved ASM 的 `InsnList` 不实现 `Iterable`**：计划测试的 enhanced-for 无法编译 → 改用 `getFirst()/getNext()` 顺序遍历，不改变断言语义。
+- **GT 方法存在两个构造分支**：shaped/shapeless 分别有缓冲与直接注册构造点 → 契约锁定实际数量 `2/2`，BW 锁定 `1`，无 ordinal 的 WrapOperation 覆盖互斥分支。
+- **初版契约未锁定 Local ordinal**：方法描述符不变时布尔参数重排可能静默捕获错误标志 → 基于 LVT 名称、`Z` 类型、参数 slot 和 boolean ordinal 增强测试。
+
+### 已做决定
+
+- BartWorks 已合并在目标 GT5 产物中，BW Mixin 不使用独立 mod ID gating。
+- 编译和 ASM 测试只证明静态契约；真实 Mixin apply 与捕获计数保留到客户端烟雾测试验证。
+
+---
+
 ## 2026-07-18：实现可测试的反向配方捕获注册表
 
 ### 已完成
