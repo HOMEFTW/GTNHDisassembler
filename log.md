@@ -1,5 +1,26 @@
 # 开发日志
 
+## 2026-07-18：完成非客户端构建与 JAR 验证
+
+### 已完成
+
+- fresh 运行 `spotlessCheck`、`cleanTest test` 与 `build`；8 个测试套件共 30 个测试，0 failures、0 errors、0 skipped，`reobfJar` 成功生成发布主 JAR。
+- 核验 `build/libs` 仅包含预期的主 JAR、dev JAR 与 sources JAR；主 JAR `gtnhdisassembler-0.1.0-dev.jar` 仅包含本模组类、Mixin 配置与 refmap、双语资源、`mcmod.info` 和 `META-INF` 元数据，不含 `cn/elytra/mod/gtnn`。
+- 将根目录 `LICENSE` 打包为 `META-INF/LICENSE`；根文件、上游文件与 JAR 条目的 SHA-256 均为 `3416aca708bf9d5a768fcb207be687a3dc1c3ddcd415a68e3ed892e634052022`。
+- Task 9 的 Mixin bootstrap 修复通过规格与质量审查，均无 Critical、Important 或 Minor 问题。
+
+### 遇到的问题
+
+- **Mixin bootstrap 缺少标准配置**：首次 `runClient` 在进入主菜单前报告 `mixins.gtnhdisassembler.json` 无法读取 → 先添加资源契约测试取得 RED，再加入 required 的标准空配置并取得 GREEN；实际 GT/BW Mixin 仍由 late loader 和 `mixins.gtnhdisassembler.late.json` 加载。
+- **全局 `--rerun-tasks` 触发 Spotless 内部状态异常**：强制重跑内部依赖注册任务时 `spotlessKotlin` 失败 → 改用正常任务路径，fresh `spotlessCheck` 成功。
+
+### 已做决定
+
+- 用户明确取消客户端测试，因此未验证主菜单、Mixin 运行期 apply、真实 `GTUtility` 反转链路或 assembler/crafting 动态配方计数；本里程碑只声明非客户端构建、自动化测试和发布 JAR 验证完成。
+- `mixins.gtnhdisassembler.json` 只满足 convention 注入的标准 bootstrap 配置名，`GTNHDisassemblerLateMixin` 继续负责在目标模组就绪后加载两项实际 Mixin。
+
+---
+
 ## 2026-07-18：完成独立拆解机生命周期与发布元数据
 
 ### 已完成

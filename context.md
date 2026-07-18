@@ -6,7 +6,7 @@
 - Mod ID：`gtnhdisassembler`
 - 包名：`com.homeftw.gtnhdisassembler`
 - 目标：Minecraft `1.7.10` + GTNH `2.9.0-beta-1`
-- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；客户端烟雾测试、完整环境全量复测与发布 JAR 尚未完成。
+- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；非客户端构建、30 个自动化测试与发布 JAR 已验证，客户端运行期验证按用户要求取消。
 
 ## 已实现内容
 
@@ -32,7 +32,7 @@
 
 | RecipeMap | 输入 | 输出 | 流体 IO | 状态 |
 |---|---:|---:|---:|---|
-| `gtnhdisassembler.recipe.disassembler` | 1 | 9 | 0 / 0 | 已定义，动态配方生成服务已实现，客户端导入验证待完成 |
+| `gtnhdisassembler.recipe.disassembler` | 1 | 9 | 0 / 0 | 已定义，动态配方生成服务已实现；客户端运行期导入未验证 |
 
 - `ReversedRecipeRegistry` 已实现 shaped/shapeless 配方暂存、输入输出快照和原子 `drain()`；GT/BW Mixin 会按 `aRemovable` 捕获并注册配方。
 - `DisassemblerRecipeService` 会读取 GT 装配机配方和已捕获的合成配方，生成 `MTEDisassembler.RECIPE_MAP` 使用的反向配方。
@@ -53,8 +53,20 @@
 
 - `DisassemblerGTModHandlerMixin`：捕获 GT shaped（boolean ordinal `3`）与 shapeless（ordinal `2`）的 `aRemovable`。
 - `DisassemblerBWUtilMixin`：捕获 BW shaped（boolean ordinal `3`）的 `aRemovable`。
-- `mixins.gtnhdisassembler.late.json`：required late Mixin 配置，使用独立 `mixin` source set。
-- ASM 契约测试锁定构造点数量 `2 / 2 / 1`、构造器描述符和 LVT slot；运行时 smoke test 尚未完成。
+- `mixins.gtnhdisassembler.json`：required 标准空配置，满足 convention 注入的 bootstrap 配置名。
+- `GTNHDisassemblerLateMixin` 与 `mixins.gtnhdisassembler.late.json`：在目标模组就绪后加载两项实际 Mixin，使用独立 `mixin` source set。
+- ASM 契约测试锁定构造点数量 `2 / 2 / 1`、构造器描述符和 LVT slot；客户端运行期 apply 按用户要求未验证。
+
+### 自动化测试
+
+- fresh `cleanTest test` 共执行 8 个测试套件、30 个测试，0 failures、0 errors、0 skipped。
+- `MixinResourceTest` 验证 convention 要求的 `mixins.gtnhdisassembler.json` 已进入运行时 classpath 且是有效 JSON。
+
+### 发布产物
+
+- `build/libs` 仅包含 `gtnhdisassembler-0.1.0-dev.jar`、`gtnhdisassembler-0.1.0-dev-dev.jar` 与 `gtnhdisassembler-0.1.0-dev-sources.jar`。
+- 发布主 JAR 包含 `com/homeftw/gtnhdisassembler`、标准与 late Mixin 配置、refmap、双语语言文件、`mcmod.info`、Access Transformer、Manifest 和 `META-INF/LICENSE`，不含 `cn/elytra/mod/gtnn`。
+- 根 `LICENSE`、上游 `LICENSE` 与主 JAR `META-INF/LICENSE` 的 SHA-256 均为 `3416aca708bf9d5a768fcb207be687a3dc1c3ddcd415a68e3ed892e634052022`。
 
 ## 依赖
 
@@ -72,7 +84,7 @@
 - `assets/gtnhdisassembler/lang/` 已提供 `en_US.lang` 与 `zh_CN.lang`，`mcmod.info` 已记录独立提取说明、HOMEFTW 作者及 Taskeren / ElytraServers 归属。
 - 根目录 `LICENSE` 与上游 MIT 许可证逐字一致，保留 `Copyright (c) 2025 Taskeren`；`README.md` 记录目标版本、安装、配置、默认 ID、兼容限制、上游与许可证。
 - `GTNHDisassemblerMetadataTest` 以反射验证真实 `@Mod` 元数据并完成 RED→GREEN；未为 Forge 生命周期添加测试专用生产接口。
-- Spotless、`compileMixinJava`、JAR 资源路径和 LICENSE 一致性检查已通过；全量 `test` 因在线 TLS 与离线缓存缺依赖未取得成功退出码，留给 Task 9 继续验证。
+- fresh `spotlessCheck`、`cleanTest test` 与 `build` 已通过；发布主 JAR 的资源路径、禁止包路径、三类产物数量和 LICENSE 一致性检查已通过。
 - 已确认 2.9 Mixin 捕获 `aRemovable`：shaped/BW 使用 boolean ordinal 3，shapeless 使用 boolean ordinal 2。
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。
@@ -80,8 +92,8 @@
 - `DisassemblerMachineRegistry` 在构造机器前预检全部 12 个 ID，避免碰撞路径产生部分注册。
 - 反向配方注册表只接受 `removable=true`，并对共享缓冲区使用统一同步锁。
 - `RecipeRuntime` 只抽象物品栈比较/标识、矿辞关联、标准栈解析、GT 配方查询、统一化查询和捕获配方反转等外部原语；替换表、电路等级、硬覆盖、黑名单和处理顺序由 `DisassemblerRecipeService` 单独拥有。
-- `ProductionRuntime` 直接调用 `CapturedRecipe.toReversed()`；plain JUnit 加入 `ForestryMC` 后仍会因 `MetaGeneratedTool` 的 Railcraft 可选接口缺失而失败，说明真实链路依赖 LaunchClassLoader 的可选接口剥离，保留到 Task 9 客户端烟雾测试验证。
-- `DisassemblerRecipeServiceTest` 当前有 17 个测试，已通过 Spotless、`compileKotlin`、规格审查和两轮质量审查；这些结果不等同于客户端运行验证。
+- `ProductionRuntime` 直接调用 `CapturedRecipe.toReversed()`；plain JUnit 不替代 LaunchClassLoader 环境，真实链路的客户端验证因用户取消 smoke test 而未执行。
+- `DisassemblerRecipeServiceTest` 有 17 个聚焦测试；项目全量自动化测试共 30 个，全部通过。这些结果不等同于客户端运行期验证。
 - BartWorks API 位于 GT5-Unofficial `5.09.52.594`，无需单独依赖或加载判断。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
