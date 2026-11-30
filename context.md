@@ -5,8 +5,9 @@
 - 模组名：`GTNH Disassembler`
 - Mod ID：`gtnhdisassembler`
 - 包名：`com.homeftw.gtnhdisassembler`
-- 目标：Minecraft `1.7.10` + GTNH `2.9.0-beta-1`
-- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；非客户端构建、31 个自动化测试与发布 JAR 已验证，客户端运行期验证按用户要求取消。
+- 首个发布版本：`0.1.0-dev`，标记为预发布。
+- 目标：Minecraft `1.7.10` + GTNH `2.9.2`，GT5 `5.09.54.277`、GTNHLib `0.11.58`、CoreMod `2.9.106`
+- 当前状态：12 级拆解机、配方捕获 Mixin、动态拆解配方服务、完整 FML 入口与发布资源已实现；依赖元数据与产物替换问题已修复，非客户端构建与 36 个自动化测试通过，客户端运行期验证按用户要求取消。
 
 ## 已实现内容
 
@@ -51,7 +52,7 @@
 
 ### Mixin
 
-- `DisassemblerGTModHandlerMixin`：捕获 GT shaped（boolean ordinal `3`）与 shapeless（ordinal `2`）的 `aRemovable`。
+- `DisassemblerGTModHandlerMixin`：在 GT `5.09.54.277` 中，GT shaped 和 shapeless 的 `aRemovable` 均为 boolean ordinal `3`；shapeless 构造器新增的输入校验回调原样转发。
 - `DisassemblerBWUtilMixin`：捕获 BW shaped（boolean ordinal `3`）的 `aRemovable`。
 - `mixins.gtnhdisassembler.json`：required 标准空配置，满足 convention 注入的 bootstrap 配置名。
 - `GTNHDisassemblerLateMixin` 与 `mixins.gtnhdisassembler.late.json`：在目标模组就绪后加载两项实际 Mixin，使用独立 `mixin` source set。
@@ -59,7 +60,7 @@
 
 ### 自动化测试
 
-- fresh `cleanTest test` 共执行 9 个测试套件、31 个测试，0 failures、0 errors、0 skipped。
+- GTNH `2.9.2` 基线的离线 `build` 通过，含 Spotless 和 11 个测试套件的 36 项测试，0 failures、0 errors、0 skipped。
 - `MixinResourceTest` 验证 convention 要求的 `mixins.gtnhdisassembler.json` 已进入运行时 classpath 且是有效 JSON。
 
 ### 发布产物
@@ -70,10 +71,10 @@
 
 ## 依赖
 
-- 已配置 GTNH `2.9.0-beta-1` 清单和 GT5-Unofficial `5.09.52.594` 开发依赖。
+- 使用 GTNH `2.9.2` 清单和 GT5-Unofficial `5.09.54.277` 开发依赖。
 - 已配置 Forgelin、NewHorizonsCoreMod、GTNHLib、UniMixins 基础设施和 JUnit `4.13.2`。
 - FML 元数据要求 `forgelin` 与 `gregtech`，并由 `net.shadowfacts.forgelin.KotlinAdapter` 加载唯一 Kotlin 入口。
-- 测试运行时包含 JvmDowngrader Java API 的 `downgraded-8` 分类器，以满足 GTNHLib 在 Java 8 测试 JVM 上的 API 依赖。
+- 测试运行时包含 JvmDowngrader Java API 的 `downgraded-8` 分类器，以及新版 GT 使用的 `fastutil 8.5.18` 和 `joml 1.10.8`。
 
 ## 架构说明
 
@@ -85,16 +86,18 @@
 - 根目录 `LICENSE` 与上游 MIT 许可证逐字一致，保留 `Copyright (c) 2025 Taskeren`；`README.md` 记录目标版本、安装、配置、默认 ID、兼容限制、上游与许可证。
 - `GTNHDisassemblerMetadataTest` 以反射验证真实 `@Mod` 元数据并完成 RED→GREEN；未为 Forge 生命周期添加测试专用生产接口。
 - fresh `spotlessCheck`、`cleanTest test` 与 `build` 已通过；发布主 JAR 的资源路径、禁止包路径、三类产物数量和 LICENSE 一致性检查已通过。
-- 已确认 2.9 Mixin 捕获 `aRemovable`：shaped/BW 使用 boolean ordinal 3，shapeless 使用 boolean ordinal 2。
 - 已启用独立 `mixin` source set、强制 Mixin 和 Mixin 调试配置。
 - `DisassemblerConfig.mteIds` 使用无整数溢出的上界比较，公开调用也会拒绝非法范围。
 - `MTEDisassembler` 使用 GTNH 2.9 双流体槽构造器参数，机器配方采用 GregTech `X` token。
+- `MTEDisassembler` 的机器配方模板通过 `copyOf()` 为每个实例提供独立数组，避免 GT 原地替换 `X` token 时污染后续机器。
 - `DisassemblerMachineRegistry` 在构造机器前预检全部 12 个 ID，避免碰撞路径产生部分注册。
 - 反向配方注册表只接受 `removable=true`，并对共享缓冲区使用统一同步锁。
 - `RecipeRuntime` 只抽象物品栈比较/标识、矿辞关联、标准栈解析、GT 配方查询、统一化查询和捕获配方反转等外部原语；替换表、电路等级、硬覆盖、黑名单和处理顺序由 `DisassemblerRecipeService` 单独拥有。
 - `ProductionRuntime` 直接调用 `CapturedRecipe.toReversed()`；plain JUnit 不替代 LaunchClassLoader 环境，真实链路的客户端验证因用户取消 smoke test 而未执行。
-- `DisassemblerRecipeServiceTest` 有 17 个聚焦测试；项目全量自动化测试共 31 个，全部通过。这些结果不等同于客户端运行期验证。
-- BartWorks API 位于 GT5-Unofficial `5.09.52.594`，无需单独依赖或加载判断。
+- `DisassemblerRecipeServiceTest` 有 19 个聚焦测试；项目全量自动化测试共 36 个，全部通过。这些结果不等同于客户端运行期验证。
+- `MachineLanguageResourceTest` 验证中英文资源均包含 12 个完整机器 `.name` 键；`GTNHDisassemblerMetadataTest` 验证必需依赖注解和打包元数据不覆盖注解依赖。`gtnn` 互斥由 `preInit` 检查实施。
+- UV 电路使用 `Materials.UV` 匹配晶体主机替换，陷阱箱到普通箱子的替换保留原数量。
+- BartWorks API 位于 GT5-Unofficial，无需单独声明依赖。
 - 构建使用项目内 `gtnhShared/spotless.gradle`，避免 Gradle 配置阶段依赖 GitHub Raw DNS。
 - Gradle Wrapper 使用腾讯镜像，并固定官方 `8.14.3` 分发包 SHA-256。
 - 详细设计位于 `docs/superpowers/specs/2026-07-18-gtnh-disassembler-design.md`。

@@ -28,7 +28,7 @@ public class MixinTargetContractTest {
 		assertMethodContract(GTModHandler.class, MixinTargets.GT_ADD_CRAFTING_RECIPE,
 				"gregtech/api/util/GTShapedRecipe", MixinTargets.GT_SHAPED_INIT, 2, 3);
 		assertMethodContract(GTModHandler.class, MixinTargets.GT_ADD_SHAPELESS_RECIPE,
-				"gregtech/api/util/GTShapelessRecipe", MixinTargets.GT_SHAPELESS_INIT, 2, 2);
+				"gregtech/api/util/GTShapelessRecipe", MixinTargets.GT_SHAPELESS_INIT, 2, 3);
 		assertMethodContract(BWUtil.class, MixinTargets.BW_CREATE_CRAFTING_RECIPE, "gregtech/api/util/GTShapedRecipe",
 				MixinTargets.GT_SHAPED_INIT, 1, 3);
 	}

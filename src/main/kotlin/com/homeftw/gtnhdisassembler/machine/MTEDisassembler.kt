@@ -3,11 +3,29 @@ package com.homeftw.gtnhdisassembler.machine
 import gregtech.api.enums.SoundResource
 import gregtech.api.gui.modularui.GTUITextures
 import gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe
+import gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe.X
 import gregtech.api.recipe.BasicUIProperties.SlotOverlayGetter
 import gregtech.api.recipe.RecipeMap
 import gregtech.api.recipe.RecipeMapBackend
 import gregtech.api.recipe.RecipeMapBuilder
 import net.minecraft.item.ItemStack
+
+private val MACHINE_RECIPE =
+    arrayOf<Any>(
+        "ACA",
+        "WHW",
+        "ACA",
+        'A',
+        X.ROBOT_ARM,
+        'C',
+        X.CIRCUIT,
+        'W',
+        X.WIRE,
+        'H',
+        X.HULL,
+    )
+
+internal fun machineRecipe(): Array<Any> = MACHINE_RECIPE.copyOf()
 
 class MTEDisassembler(id: Int, tier: Int) :
     MTEBasicMachineWithRecipe(
@@ -25,7 +43,7 @@ class MTEDisassembler(id: Int, tier: Int) :
         SoundResource.NONE,
         SpecialEffects.NONE,
         "ASSEMBLER",
-        MACHINE_RECIPE,
+        machineRecipe(),
     ) {
   companion object {
     @JvmField
@@ -39,21 +57,6 @@ class MTEDisassembler(id: Int, tier: Int) :
                 })
             .progressBar(GTUITextures.PROGRESSBAR_ASSEMBLE)
             .build()
-
-    private val MACHINE_RECIPE =
-        arrayOf<Any>(
-            "ACA",
-            "WHW",
-            "ACA",
-            'A',
-            X.ROBOT_ARM,
-            'C',
-            X.CIRCUIT,
-            'W',
-            X.WIRE,
-            'H',
-            X.HULL,
-        )
   }
 
   override fun addAdditionalTooltipInformation(stack: ItemStack, tooltip: MutableList<String>) {

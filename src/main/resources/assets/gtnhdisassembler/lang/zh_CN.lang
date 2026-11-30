@@ -1,1 +1,13 @@
 gtnhdisassembler.recipe.disassembler=GTNH 拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.01.name=基础拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.02.name=高级拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.03.name=高级拆解机 II
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.04.name=高级拆解机 III
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.05.name=高级拆解机 IV
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.06.name=精英拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.07.name=精英拆解机 I
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.08.name=终极拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.09.name=史诗拆解机
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.10.name=史诗拆解机 II
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.11.name=史诗拆解机 III
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.12.name=史诗拆解机 IV

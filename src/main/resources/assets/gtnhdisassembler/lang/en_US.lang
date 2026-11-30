@@ -1,1 +1,13 @@
 gtnhdisassembler.recipe.disassembler=GTNH Disassembler
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.01.name=Basic Disassembler
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.02.name=Advanced Disassembler
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.03.name=Advanced Disassembler II
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.04.name=Advanced Disassembler III
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.05.name=Advanced Disassembler IV
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.06.name=Elite Deconstructor
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.07.name=Elite Deconstructor I
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.08.name=Ultimate Deconstructor
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.09.name=Epic Deconstructor
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.10.name=Epic Deconstructor II
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.11.name=Epic Deconstructor III
+gt.blockmachines.basicmachine.gtnhdisassembler.disassembler.tier.12.name=Epic Deconstructor IV

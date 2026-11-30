@@ -1,5 +1,42 @@
 # 开发日志
 
+## 2026-11-30：v0.1.0-dev 首次预发布构建
+
+- README 补齐功能、下载、安装、配置、构建和 MIT 归属说明。
+- 完整构建和 36 项测试通过，核对主 JAR 内嵌版本、Mixin 配置和许可证。首版包含此前验证的机器配方、拆解产物与语言资源修复。游戏内加载待实测。
+
+## 2026-11-30：升级 GTNH 2.9.2 基线
+
+- 依赖跟随官方 2.9.2 清单：GT5 `5.09.54.277`、GTNHLib `0.11.58`、NewHorizonsCoreMod `2.9.106`。
+- 更新 GT 有序和无序配方的 Mixin 目标；无序配方将输入校验回调原样传给构造器，并按新版参数位置读取 `aRemovable`。BartWorks 目标通过原有契约检查。
+- 测试运行时补齐 `fastutil` 和 `joml`。离线 `build` 含 Spotless，通过 11 个测试套件的 36 项测试；Mixin 编译未再报告找不到目标方法。
+- 主产物为 `build/libs/gtnhdisassembler-0.1.0-dev.jar`。未启动整合包，游戏中的 Mixin 应用和动态配方加载尚未实测。
+
+## 2026-09-10：修复加载依赖与拆解产物问题
+
+- 将 `mcmod.info` 的 `useDependencyInformation` 设为 `false`，让 Forge 使用注解中的必需依赖与加载顺序。
+- 移除 Forge 1.7.10 不支持的 `incompatible:gtnn`；保留 `preInit` 中的同载拒绝检查。此前加入该依赖语法的修复判断有误，本次纠正。
+- UV 电路替换改用 `Materials.UV`；陷阱箱替换保留原堆叠数量。
+- 四项针对性断言在修改前失败，修改后全量 36 个测试通过，0 failures、0 errors、0 skipped；格式检查与构建通过，未启动客户端。
+
+---
+
+## 2026-08-13：修复代码审查发现的问题
+
+### 已完成
+
+- 修复 `MTEDisassembler` 机器配方数组共享变异：每个机器构造调用独立数组副本，并添加隔离回归测试。
+- 修复 `NetherQuartz`/`CertusQuartz` 条件优先级，只有与 `Quartzite` 配对时才执行材料替换，并添加正反例测试。
+- 在 FML `@Mod` 元数据中声明 `incompatible:gtnn`，同步更新元数据契约测试。
+- 补齐 12 级拆解机中英文完整 `.name` 语言键，添加资源完整性测试。
+- 更正 `ToDOLIST.md` 的自动化测试数量记录为 34。
+
+### 验证
+
+- 聚焦回归测试、元数据测试和语言资源测试均通过；全量 `cleanTest test` 共 11 个测试套件、34 个测试，0 failures、0 errors、0 skipped；未启动 Minecraft 客户端。
+
+---
+
 ## 2026-07-18：修复禁用拆解机时的配方快照释放
 
 ### 已完成

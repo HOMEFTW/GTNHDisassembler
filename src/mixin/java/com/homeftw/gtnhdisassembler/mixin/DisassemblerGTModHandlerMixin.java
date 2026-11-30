@@ -1,6 +1,9 @@
 package com.homeftw.gtnhdisassembler.mixin;
 
+import java.util.function.Predicate;
+
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,10 +32,11 @@ public abstract class DisassemblerGTModHandlerMixin {
 
 	@WrapOperation(method = MixinTargets.GT_ADD_SHAPELESS_RECIPE, at = @At(value = "NEW", target = MixinTargets.GT_SHAPELESS_NEW), require = 1)
 	private static GTShapelessRecipe gtnhdisassembler$captureShapeless(ItemStack result, boolean removableByGT,
-			boolean keepNBT, boolean overwriteNBT, Enchantment[] enchantments, int[] enchantmentLevels, Object[] recipe,
-			Operation<GTShapelessRecipe> original, @Local(ordinal = 2, argsOnly = true) boolean removable) {
+			boolean keepNBT, boolean overwriteNBT, Enchantment[] enchantments, int[] enchantmentLevels,
+			Predicate<InventoryCrafting> inputValidator, Object[] recipe, Operation<GTShapelessRecipe> original,
+			@Local(ordinal = 3, argsOnly = true) boolean removable) {
 		GTShapelessRecipe created = original.call(result, removableByGT, keepNBT, overwriteNBT, enchantments,
-				enchantmentLevels, recipe);
+				enchantmentLevels, inputValidator, recipe);
 		ReversedRecipeRegistry.registerShapeless(result, recipe, removable);
 		return created;
 	}

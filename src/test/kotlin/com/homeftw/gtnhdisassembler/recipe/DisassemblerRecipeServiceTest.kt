@@ -30,6 +30,17 @@ class DisassemblerRecipeServiceTest {
   }
 
   @Test
+  fun `nether quartz only replaces quartzite`() {
+    assertEquals(
+        Materials.Quartzite,
+        DisassemblerRecipeService.cheaperMaterial(Materials.NetherQuartz, Materials.Quartzite))
+    assertEquals(
+        Materials.Quartzite,
+        DisassemblerRecipeService.cheaperMaterial(Materials.CertusQuartz, Materials.Quartzite))
+    assertNull(DisassemblerRecipeService.cheaperMaterial(Materials.NetherQuartz, Materials.Iron))
+  }
+
+  @Test
   fun `torch recipe uses service hard override`() {
     val torch = Item()
     val stick = Item()
@@ -60,10 +71,29 @@ class DisassemblerRecipeServiceTest {
 
     val output =
         DisassemblerRecipeService.handleRecipeTransformation(
-                arrayOf(ItemStack(trappedChest)), null, runtime)
+                arrayOf(ItemStack(trappedChest, 4)), null, runtime)
             .single()
 
     assertSame(chest, output.item)
+    assertEquals(4, output.stackSize)
+  }
+
+  @Test
+  fun `UV circuits become crystal mainframes with original quantity`() {
+    val circuit = Item()
+    val mainframe = Item()
+    val runtime =
+        TestRuntime().apply {
+          itemData[circuit] = ItemData(OrePrefixes.circuit, Materials.UV)
+          standardStacks[DisassemblerRecipeService.StandardStackKey.CIRCUIT_CRYSTAL_MAINFRAME] =
+              ItemStack(mainframe)
+        }
+    val output =
+        DisassemblerRecipeService.handleRecipeTransformation(
+                arrayOf(ItemStack(circuit, 3)), null, runtime)
+            .single()
+    assertSame(mainframe, output.item)
+    assertEquals(3, output.stackSize)
   }
 
   @Test

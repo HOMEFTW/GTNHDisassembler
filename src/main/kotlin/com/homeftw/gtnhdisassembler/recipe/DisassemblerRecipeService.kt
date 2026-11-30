@@ -497,8 +497,8 @@ object DisassemblerRecipeService {
       first == Materials.Polybenzimidazole && second == Materials.Polyethylene -> second
       first == Materials.Polystyrene && second == Materials.Polyethylene -> second
       first == Materials.RubberSilicone && second == Materials.Polyethylene -> second
-      first == Materials.NetherQuartz ||
-          first == Materials.CertusQuartz && second == Materials.Quartzite -> second
+      (first == Materials.NetherQuartz || first == Materials.CertusQuartz) &&
+          second == Materials.Quartzite -> second
       first == Materials.Polyethylene && second == Materials.Wood -> second
       first == Materials.Diamond && second == Materials.Glass -> second
       else -> null
@@ -562,7 +562,7 @@ object DisassemblerRecipeService {
         Materials.EV -> StandardStackKey.CIRCUIT_DATA
         Materials.LuV -> StandardStackKey.CIRCUIT_MASTER
         Materials.ZPM -> StandardStackKey.CIRCUIT_QUANTUM_MAINFRAME
-        Materials.SuperconductorUHV -> StandardStackKey.CIRCUIT_CRYSTAL_MAINFRAME
+        Materials.UV -> StandardStackKey.CIRCUIT_CRYSTAL_MAINFRAME
         Materials.UHV -> StandardStackKey.CIRCUIT_WETWARE_MAINFRAME
         Materials.UEV -> StandardStackKey.CIRCUIT_BIO_MAINFRAME
         else -> null
@@ -584,7 +584,9 @@ object DisassemblerRecipeService {
   private fun alwaysReplacement(stack: ItemStack, runtime: RecipeRuntime): ItemStack? =
       alwaysReplace.firstNotNullOfOrNull { (matcherKey, replacementKey) ->
         if (matchesStandardStack(stack, matcherKey, runtime)) {
-          runtime.standardStack(replacementKey)?.takeIf(runtime::isStackValid)?.copy()
+          runtime.standardStack(replacementKey)?.takeIf(runtime::isStackValid)?.copy()?.also {
+            it.stackSize = stack.stackSize
+          }
         } else {
           null
         }
